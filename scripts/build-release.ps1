@@ -1,4 +1,4 @@
-﻿# Copyright (c) 2026 Eta Helix. All Rights Reserved.
+# Copyright (c) 2026 Eta Helix. All Rights Reserved.
 # PROPRIETARY & CONFIDENTIAL — DO NOT COPY.
 
 $ErrorActionPreference = "Stop"
