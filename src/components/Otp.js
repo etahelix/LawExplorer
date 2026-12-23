@@ -1,60 +1,161 @@
-import React from "react";
-import Link from "next/link";
-import logo from "../assets/logo_white.svg";
-import Image from "next/image";
+import React, { useState, useEffect } from "react";
+import { useRouter } from "next/router";
+import { useLanguage } from "@/context/LanguageContext";
+import { confirmOtp, sendOtp } from "@/utils/rest";
+import { saveClientSession } from "@/utils/auth";
+import AuthFrame from "@/components/AuthFrame";
+
 const Otp = () => {
+    const { t } = useLanguage();
+    const router = useRouter();
+    const [phone, setPhone] = useState("");
+    const [otp, setOtp] = useState("");
+    const [devOtp, setDevOtp] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+    const [message, setMessage] = useState("");
+
+    useEffect(() => {
+        const queryPhone =
+            typeof router.query?.phone === "string" ? router.query.phone : "";
+        const storedPhone =
+            typeof window !== "undefined"
+                ? window.sessionStorage.getItem("lawexplorer_pending_phone") || ""
+                : "";
+        setPhone((queryPhone || storedPhone).replace(/\D/g, ""));
+
+        if (typeof window !== "undefined") {
+            setDevOtp(window.sessionStorage.getItem("lawexplorer_dev_otp") || "");
+        }
+    }, [router.query]);
+
+    const handleVerify = async (e) => {
+        e.preventDefault();
+        setError("");
+        setMessage("");
+        if (!phone || !otp.trim()) {
+            setError("Phone number and OTP are required.");
+            return;
+        }
+
+        setLoading(true);
+        try {
+            const res = await confirmOtp({ phone, otp: otp.trim() });
+            saveClientSession(res.token, res.user || { phone });
+            if (typeof window !== "undefined") {
+                window.sessionStorage.removeItem("lawexplorer_pending_phone");
+                window.sessionStorage.removeItem("lawexplorer_dev_otp");
+            }
+            router.push("/chat");
+        } catch (err) {
+            setError(
+                err?.response?.data?.message ||
+                    err?.response?.data?.error ||
+                    "Invalid OTP. Please try again.",
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleResend = async () => {
+        if (!phone) {
+            router.push("/signup");
+            return;
+        }
+        setError("");
+        setMessage("");
+        setLoading(true);
+        try {
+            const res = await sendOtp(phone);
+            setMessage(res.message || "New OTP sent.");
+            if (res.devOtp) {
+                setDevOtp(res.devOtp);
+                window.sessionStorage.setItem("lawexplorer_dev_otp", res.devOtp);
+            }
+        } catch (err) {
+            setError(
+                err?.response?.data?.message ||
+                    "Could not resend OTP. Please try signing up again.",
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
     return (
-        <div>
-            <div className="h-screen max-h-[30vh] bg-gradient-to-b from-[#8233A8] to-[#000113]">
-                <div className="flex flex-row items-center justify-center w-screen h-screen max-h-[27vh] ">
-                    <Image src={logo} alt="" className="pr-2" />
-                    <div className="flex flex-col pl-2 text-white">
-                        <div className="font-bold text-2xl">lawExplorer</div>
-                        <div>Personal Law Assistant</div>
+        <AuthFrame>
+            <form
+                onSubmit={handleVerify}
+                className="animate-fade-up-delay-1 bg-[#0b041c]/90 backdrop-blur-md border border-purple-400/25 shadow-2xl rounded-2xl p-7 sm:p-8 w-full max-w-md flex flex-col justify-center"
+            >
+                <h2 className="font-editorial text-3xl font-bold text-white mb-2">
+                    Verify {t.otp}
+                </h2>
+                {phone && (
+                    <p className="text-xs text-purple-200/85 mb-5">
+                        Enter the 6-digit OTP for +91 {phone}
+                    </p>
+                )}
+
+                {error && (
+                    <div className="mb-4 rounded-md bg-red-950/60 border border-red-500/50 px-3 py-2 text-sm text-red-200">
+                        {error}
                     </div>
-                </div>
-            </div>
-            <div className="h-[70vh] bg-[#000113]">
-                <div className="flex justify-center items-center h-full">
-                    <form className="bg-[#000113] rounded-lg p-8 max-w-sm w-full">
-                        <h2 className="text-2xl font-bold text-white mb-6">
-                            Sign Up
-                        </h2>
-                        <div className="mb-4">
-                            <label className="block text-white font-bold mb-2">
-                                OTP
-                            </label>
-                            <input
-                                className="appearance-none bg-transparent border-b-2 border-white w-full py-2 px-3 text-white leading-tight focus:outline-none focus:border-[#8233A8]"
-                                id="otp"
-                                type="text"
-                                placeholder="Enter OTP"
-                            />
-                        </div>
+                )}
+                {message && (
+                    <div className="mb-4 rounded-md bg-emerald-950/50 border border-emerald-500/40 px-3 py-2 text-sm text-emerald-200">
+                        {message}
+                    </div>
+                )}
+                {devOtp && (
+                    <div className="mb-4 rounded-md bg-purple-950/80 border border-purple-400/50 px-3 py-2 text-sm text-purple-100">
+                        Verification OTP:{" "}
+                        <span className="font-bold tracking-widest text-white">
+                            {devOtp}
+                        </span>
+                    </div>
+                )}
 
-                        <Link href="/chat">
-                            <button
-                                className="bg-[#632282] hover:bg-[#8233A8] text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full"
-                                type="submit"
-                            >
-                                Sign Up
-                            </button>
-                        </Link>
-
-                        <p className="text-white text-center mt-10">
-                            {/* eslint-disable-next-line react/no-unescaped-entities */}
-                            Didn't received OTP?
-                            <Link
-                                className="text-purple-500 underline"
-                                href="/signup"
-                            >
-                                Send again
-                            </Link>
-                        </p>
-                    </form>
+                <div className="mb-5">
+                    <label
+                        htmlFor="otp"
+                        className="block text-white font-bold mb-2 text-sm"
+                    >
+                        {t.otp}
+                    </label>
+                    <input
+                        className="appearance-none bg-transparent border-b-2 border-white/80 w-full py-2 px-2 text-white leading-tight focus:outline-none focus:border-amber-300 tracking-widest transition-colors"
+                        id="otp"
+                        type="text"
+                        maxLength={6}
+                        value={otp}
+                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                        placeholder={t.enterOtp}
+                    />
                 </div>
-            </div>
-        </div>
+
+                <button
+                    className="btn-shimmer bg-[#8233A8] hover:bg-[#9b44c4] disabled:opacity-50 text-white font-bold py-2.5 px-4 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 w-full transition"
+                    type="submit"
+                    disabled={loading}
+                >
+                    {loading ? "..." : "Verify & Continue"}
+                </button>
+
+                <p className="text-white text-center text-sm mt-5">
+                    {t.didntReceiveOtp}{" "}
+                    <button
+                        type="button"
+                        onClick={handleResend}
+                        className="text-amber-200 hover:text-amber-100 underline cursor-pointer"
+                        disabled={loading}
+                    >
+                        {t.sendAgain}
+                    </button>
+                </p>
+            </form>
+        </AuthFrame>
     );
 };
 

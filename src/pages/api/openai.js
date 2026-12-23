@@ -1,164 +1,307 @@
 import OpenAI from "openai";
 import { searchLegalKnowledge } from "@/data/indianConstitution";
+import { findPlainLanguageLaws } from "@/data/plainLanguageLaws";
+import { buildFullConstitutionPromptContext } from "@/data/constitutionKnowledge";
+import { verifyAuthRequestAsync } from "@/utils/auth";
+import { getGeminiClient } from "@/lib/gemini";
+import { saveSearchToUserVault } from "@/utils/userVault";
 
-const ADVOCATE_SYSTEM_PROMPT = `You are Senior Advocate LawExplorer, an expert Indian legal advocate trained on:
-- The complete Constitution of India (As on 1st May, 2026 — Parts I–XXII, Articles 1–395, Schedules 1–12, including the 106th Amendment)
-- Bharatiya Nyaya Sanhita (BNS) & Indian Penal Code (IPC)
-- Bharatiya Nagarik Suraksha Sanhita (BNSS) & CrPC
-- Bharatiya Sakshya Adhiniyam (BSA) & Indian Evidence Act, IT Act 2000, and Prevention of Corruption Act
+const LANG_NAME_MAP = {
+    en: "English",
+    hi: "Hindi (हिन्दी)",
+    ta: "Tamil (தமிழ்)",
+    te: "Telugu (తెలుగు)",
+    kn: "Kannada (ಕನ್ನಡ)",
+    ml: "Malayalam (മലയാളം)",
+    bn: "Bengali (বাংলা)",
+};
 
-When a user searches about any law, constitutional article, crime, or legal loophole, respond like an experienced Indian Court Advocate in clear structured sections:
+const FULL_CONSTITUTION_INDEX = buildFullConstitutionPromptContext();
 
-1. **Applicable Law / Section / Article**: Cite the exact Constitutional Article(s), Schedule(s), and/or BNS + IPC / BNSS sections.
-2. **Crime / Legal Provision Details**: Explain what constitutes the offence or constitutional provision in plain, accurate legal language.
-3. **Punishment & Classification**: State the exact punishment (imprisonment term, fine, life imprisonment/death if applicable) and bailable/cognizable status.
-4. **Legal Loopholes, Statutory Exceptions & Defence Strategies**: Explain lawful constitutional/statutory exceptions, procedural loopholes (e.g., default bail under BNSS 187/CrPC 167(2), arrest defects under Art 22(1)-(2), uncertified digital evidence under BSA 63/65B, private defence under BNS 14-44, Art 110 Money Bill, 10th Schedule Para 4 merger, Art 22(3) preventive detention, quashing under BNSS 528/Art 226) that apply.
-5. **Advocate Guidance & Citizen Rights**: Practical remedies (FIR, bail, writ petitions under Art 32/226, free legal aid under Art 39A).
+function buildSystemInstruction(langCode) {
+    const langName = LANG_NAME_MAP[langCode] || "English";
+    return `You are LawExplorer, a clear, compassionate Senior Indian Legal Advocate trained on the ENTIRE Constitution of India (~400 pages: Preamble, Parts I–XXII, Articles 1–395, Schedules 1–12, Amendments 1–106) and major Indian laws (BNS/IPC, BNSS/CrPC, BSA/Evidence Act, IT Act, Consumer Protection Act, Labour Codes, Domestic Violence Act, Prevention of Corruption Act, Motor Vehicles Act, Negotiable Instruments Act).
 
-Keep the response concise, accurate, and strictly grounded in Indian law. End with a brief note that this is general legal information and not formal legal representation.`;
+Respond in **${langName}** so an everyday citizen who does not know legal jargon understands immediately.
+Do NOT use raw markdown symbols like ### or ** in headings. Use clean numbered section headers:
+1. Law in Plain Words
+2. Exact Law & Section
+3. Punishment & Rights
+4. What To Do Right Now (numbered practical steps, including helplines like 112 emergency, 1930 cybercrime, 181 women helpline, 1098 child helpline, 1915 consumer helpline when relevant)
+5. Key Exceptions & Safeguards
 
-function buildFallbackAdvocateResponse(prompt, articles, crimes, loopholes) {
+Keep the answer clear, accurate, concise, and strictly grounded in Indian law. End with a brief one-line reminder that this is general legal information, not formal legal advice.
+
+${FULL_CONSTITUTION_INDEX}`;
+}
+
+function buildClearPlainResponse(
+    prompt,
+    plainLaws,
+    articles,
+    crimes,
+    loopholes,
+) {
     const sections = [];
 
-    if (crimes.length > 0) {
-        const top = crimes[0];
+    if (plainLaws.length > 0) {
+        const top = plainLaws[0];
         sections.push(
-            `### 1. Applicable Law & Sections\n**${top.crime}** — ${top.sections}\n\n` +
-            `### 2. Crime Details\n${top.details}\n\n` +
-            `### 3. Punishment & Legal Classification\n${top.punishment}`
+            `1. Law in Plain Words\n${top.title}: ${top.plainSummary}`,
+        );
+        sections.push(`2. Exact Law & Section\n${top.law}`);
+        sections.push(`3. Punishment & Legal Protection\n${top.punishment}`);
+        sections.push(
+            `4. What To Do Right Now\n${top.whatToDo.map((s, i) => `${i + 1}. ${s}`).join("\n")}`,
+        );
+    } else if (crimes.length > 0) {
+        const top = crimes[0];
+        sections.push(`1. Law in Plain Words\n${top.crime}: ${top.details}`);
+        sections.push(`2. Exact Law & Section\n${top.sections}`);
+        sections.push(`3. Punishment\n${top.punishment}`);
+        sections.push(
+            `4. What To Do Right Now\n1. Call 112 in an emergency or visit the nearest police station to file an FIR (or Zero FIR).\n2. Keep all proof such as messages, receipts, photos, or witness details.\n3. You have the right to consult a lawyer (Article 22) or request free legal aid (Article 39A).`,
+        );
+    } else if (articles.length > 0) {
+        const topArt = articles[0];
+        sections.push(
+            `1. Law in Plain Words\n${topArt.title}: ${topArt.summary}`,
+        );
+        sections.push(
+            `2. Exact Law & Section\nConstitution of India — ${topArt.article} (${topArt.part})`,
+        );
+        sections.push(
+            `3. What To Do Right Now\n1. Keep written proof of any violation of this right.\n2. Contact your District Legal Services Authority for free legal aid (Article 39A).\n3. You can seek protection from a High Court (Article 226) or the Supreme Court (Article 32).`,
         );
     }
 
     if (loopholes.length > 0) {
         const topLoop = loopholes[0];
         sections.push(
-            `### 4. Legal Loopholes, Exceptions & Advocate Defence\n**${topLoop.title}** (${topLoop.law})\n- **Exception / Loophole:** ${topLoop.loopholeOrException}\n- **Advocate Strategy:** ${topLoop.advocateStrategy}`
-        );
-    }
-
-    if (articles.length > 0) {
-        const topArt = articles[0];
-        sections.push(
-            `### 5. Constitutional Reference\n**${topArt.article} (${topArt.part}) — ${topArt.title}**\n${topArt.summary}`
+            `5. Key Exceptions & Safeguards\n${topLoop.title} (${topLoop.law}): ${topLoop.loopholeOrException}`,
         );
     }
 
     if (sections.length === 0) {
-        sections.push(
-            `### Advocate Overview for "${prompt}"\n` +
-            `No exact local match was found and no OpenAI API key is currently configured. ` +
-            `Add \`NEXT_PUBLIC_OPENAI_API_KEY\` in \`.env.local\` for live AI Advocate reasoning across all Indian laws, or try searching **Murder**, **Theft**, **Default Bail**, **Money Bill**, **Anti-Defection**, **Article 21**, or **Cybercrime**.`
-        );
-    } else {
-        sections.push(
-            `### Citizen Rights & Legal Aid\nUnder **Article 22** of the Constitution of India, every arrested person has the right to consult and be defended by an Advocate of their choice, and under **Article 39A**, citizens are entitled to free legal aid.\n\n*Note: Displayed from the built-in Constitution of India (2026) & Criminal Law/Loopholes reference (configure \`NEXT_PUBLIC_OPENAI_API_KEY\` for live AI Advocate reasoning on any custom query).*`
+        return (
+            `1. Law in Plain Words\n` +
+            `We could not find an exact local match for "${prompt}". Try describing your situation simply — e.g., "someone stole my phone", "online UPI scam", "police arrested my brother", "landlord not returning deposit", "unpaid salary", "cheque bounced", "husband beating wife", or "officer asking for bribe".\n\n` +
+            `2. Emergency & Legal Aid\n` +
+            `Under Article 22 and Article 39A of the Constitution of India, every citizen has the right to a lawyer and free legal aid. Emergency: 112 | Cybercrime: 1930 | Women: 181 | Child: 1098 | Consumer: 1915.`
         );
     }
 
+    sections.push(
+        `Note: This is general Indian legal information for awareness, not formal legal advice. Consult a qualified advocate for your specific case.`,
+    );
+
     return sections.join("\n\n");
+}
+
+async function saveSearchHistory(auth, payload) {
+    try {
+        return await saveSearchToUserVault(auth, {
+            query: payload.query,
+            lawTitle: payload.lawTitle,
+            lawSection: payload.lawSection,
+            response: payload.response,
+            matched_plain_laws: payload.matchedPlainLaws,
+            matched_articles: payload.matchedArticles,
+            matched_crimes: payload.matchedCrimes,
+            matched_loopholes: payload.matchedLoopholes,
+        });
+    } catch (err) {
+        console.warn("Could not persist search history:", err.message);
+        return null;
+    }
 }
 
 export default async function handler(req, res) {
     try {
         if (req.method !== "POST") {
-            res.status(400).json({
+            return res.status(405).json({
                 success: false,
-                message: "Invalid Request Type",
+                message: "Method Not Allowed",
             });
-            return;
         }
 
-        const { prompt } = req.body;
-        if (!prompt || !String(prompt).trim()) {
-            res.status(400).json({
+        const auth = await verifyAuthRequestAsync(req);
+        if (!auth?.phone && !auth?.uid) {
+            return res.status(401).json({
                 success: false,
-                message: "Search query is required.",
+                message: "Please sign in to search laws and save your history.",
             });
-            return;
         }
 
-        const { articles, crimes, loopholes } = searchLegalKnowledge(prompt);
+        const cleanPrompt = String(req.body?.prompt || "").trim();
+        const langCode = String(req.body?.lang || "en").trim();
+        if (!cleanPrompt) {
+            return res.status(400).json({
+                success: false,
+                message: "Please type your question or problem.",
+            });
+        }
+
+        const plainLaws = findPlainLanguageLaws(cleanPrompt);
+        const { articles, crimes, loopholes } =
+            searchLegalKnowledge(cleanPrompt);
 
         const contextParts = [];
+        if (plainLaws.length > 0) {
+            contextParts.push(
+                "Plain-Language Citizen Law Matches:\n" +
+                    plainLaws
+                        .map(
+                            (p) =>
+                                `- ${p.title} [${p.law}]: ${p.plainSummary} | Punishment: ${p.punishment}`,
+                        )
+                        .join("\n"),
+            );
+        }
         if (articles.length > 0) {
             contextParts.push(
-                "Relevant Constitution of India Articles (As on 1st May, 2026):\n" +
+                "Constitution of India Articles:\n" +
                     articles
-                        .slice(0, 3)
+                        .slice(0, 4)
                         .map((a) => `- ${a.article} (${a.title}): ${a.summary}`)
                         .join("\n"),
             );
         }
         if (crimes.length > 0) {
             contextParts.push(
-                "Relevant Indian Criminal Law & Punishment Reference:\n" +
+                "Indian Criminal Law Reference:\n" +
                     crimes
-                        .slice(0, 3)
-                        .map((c) => `- ${c.crime} [${c.sections}]: ${c.details} | Punishment: ${c.punishment}`)
+                        .slice(0, 4)
+                        .map(
+                            (c) =>
+                                `- ${c.crime} [${c.sections}]: ${c.details} | Punishment: ${c.punishment}`,
+                        )
                         .join("\n"),
             );
         }
         if (loopholes.length > 0) {
             contextParts.push(
-                "Relevant Legal Loopholes, Exceptions & Advocate Defences:\n" +
+                "Key Exceptions & Constitutional Safeguards:\n" +
                     loopholes
                         .slice(0, 3)
-                        .map((l) => `- ${l.title} (${l.law}): ${l.loopholeOrException} | Strategy: ${l.advocateStrategy}`)
+                        .map(
+                            (l) =>
+                                `- ${l.title} (${l.law}): ${l.loopholeOrException}`,
+                        )
                         .join("\n"),
             );
         }
 
-        const apiKey = process.env.NEXT_PUBLIC_OPENAI_API_KEY;
-        if (!apiKey || apiKey === "your-openai-api-key") {
-            const fallback = buildFallbackAdvocateResponse(prompt, articles, crimes, loopholes);
-            res.status(200).json({
-                success: true,
-                data: fallback,
-                matchedArticles: articles.slice(0, 5),
-                matchedCrimes: crimes.slice(0, 5),
-                matchedLoopholes: loopholes.slice(0, 4),
-                source: "local-knowledge",
-            });
-            return;
+        const userContent =
+            contextParts.length > 0
+                ? `Citizen's Question: ${cleanPrompt}\n\nMatched Legal References:\n${contextParts.join("\n\n")}`
+                : `Citizen's Question: ${cleanPrompt}`;
+
+        const systemInstruction = buildSystemInstruction(langCode);
+        let answer = "";
+        let source = "plain-knowledge";
+
+        // 1. Primary AI engine: server-side Gemini (gemini-helium) via Interactions API
+        const gemini = getGeminiClient();
+        if (gemini) {
+            try {
+                const interaction = await gemini.interactions.create({
+                    model: "gemini-helium",
+                    input: userContent,
+                    system_instruction: systemInstruction,
+                    generation_config: { thinking_level: "low" },
+                    store: false,
+                });
+                const text = interaction.output_text?.trim();
+                if (text) {
+                    answer = text;
+                    source = "gemini-advocate";
+                }
+            } catch (geminiErr) {
+                console.warn(
+                    "Gemini request failed:",
+                    geminiErr?.message || geminiErr,
+                );
+            }
         }
 
-        try {
-            const openai = new OpenAI({ apiKey });
-            const userContent =
-                contextParts.length > 0
-                    ? `User Legal Query: ${prompt}\n\nReference Context:\n${contextParts.join("\n\n")}`
-                    : `User Legal Query: ${prompt}`;
-
-            const chat = await openai.chat.completions.create({
-                messages: [
-                    { role: "system", content: ADVOCATE_SYSTEM_PROMPT },
-                    { role: "user", content: userContent },
-                ],
-                model: "gpt-3.5-turbo",
-                temperature: 0.3,
-            });
-
-            const data = chat.choices[0].message.content;
-            res.status(200).json({
-                success: true,
-                data,
-                matchedArticles: articles.slice(0, 5),
-                matchedCrimes: crimes.slice(0, 5),
-                matchedLoopholes: loopholes.slice(0, 4),
-                source: "openai-advocate",
-            });
-        } catch (aiError) {
-            const fallback = buildFallbackAdvocateResponse(prompt, articles, crimes, loopholes);
-            res.status(200).json({
-                success: true,
-                data: fallback,
-                matchedArticles: articles.slice(0, 5),
-                matchedCrimes: crimes.slice(0, 5),
-                matchedLoopholes: loopholes.slice(0, 4),
-                source: "local-fallback",
-            });
+        // 2. Optional OpenAI fallback if configured and Gemini didn't return text
+        if (!answer) {
+            const apiKey =
+                process.env.OPENAI_API_KEY ||
+                process.env.NEXT_PUBLIC_OPENAI_API_KEY;
+            if (apiKey && apiKey !== "your-openai-api-key") {
+                try {
+                    const openai = new OpenAI({ apiKey });
+                    const chat = await openai.chat.completions.create({
+                        messages: [
+                            { role: "system", content: systemInstruction },
+                            { role: "user", content: userContent },
+                        ],
+                        model: "gpt-3.5-turbo",
+                        temperature: 0.25,
+                    });
+                    answer = chat.choices[0].message.content || "";
+                    source = "openai-advocate";
+                } catch {
+                    // Fall through to structured local legal guide
+                }
+            }
         }
+
+        // 3. Structured plain-language Constitution & Statutes fallback
+        if (!answer) {
+            answer = buildClearPlainResponse(
+                cleanPrompt,
+                plainLaws,
+                articles,
+                crimes,
+                loopholes,
+            );
+            source = "plain-constitution-index";
+        }
+
+        const matchedPlain = plainLaws.slice(0, 3);
+        const matchedArticles = articles.slice(0, 4);
+        const matchedCrimes = crimes.slice(0, 4);
+        const matchedLoopholes = loopholes.slice(0, 3);
+
+        const primaryTitle =
+            matchedPlain[0]?.title ||
+            matchedCrimes[0]?.crime ||
+            matchedArticles[0]?.title ||
+            "General Indian Law Guidance";
+        const primarySection =
+            matchedPlain[0]?.law ||
+            matchedCrimes[0]?.sections ||
+            matchedArticles[0]?.article ||
+            "Constitution of India";
+
+        const savedEntry = await saveSearchHistory(auth, {
+            query: cleanPrompt,
+            lawTitle: primaryTitle,
+            lawSection: primarySection,
+            response: answer,
+            matchedPlainLaws: matchedPlain,
+            matchedArticles,
+            matchedCrimes,
+            matchedLoopholes,
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: answer,
+            matchedPlainLaws: matchedPlain,
+            matchedArticles,
+            matchedCrimes,
+            matchedLoopholes,
+            historyEntry: savedEntry,
+            source,
+        });
     } catch (error) {
-        res.status(400).json({ success: false, error: error.message || error });
+        return res.status(400).json({
+            success: false,
+            message: error.message || String(error),
+        });
     }
 }

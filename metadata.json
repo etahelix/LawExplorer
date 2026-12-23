@@ -1,0 +1,7 @@
+{
+  "name": "LawExplorer",
+  "description": "AI-powered Indian legal intelligence and Constitution exploration platform",
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

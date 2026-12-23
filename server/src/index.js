@@ -1,14 +1,15 @@
 const express = require('express');
 
 const config = require('./config');
-const Loaders = require('./loaders');
+const expressLoader = require('./loaders/express');
 const Logger = require('./loaders/logger');
 
-async function startServer() {
-  const app = express();
+const app = express();
 
-  await Loaders({ expressApp: app });
+expressLoader({ app });
+Logger.info('Express loaded');
 
+if (require.main === module) {
   app
     .listen(config.port, () => {
       Logger.info(`
@@ -23,4 +24,4 @@ async function startServer() {
     });
 }
 
-startServer();
+module.exports = app;

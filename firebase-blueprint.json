@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile stored privately under the user's UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "User's display name."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180,
+          "description": "User's email address (private PII)."
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional profile avatar URL."
+        },
+        "preferredLang": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 10,
+          "enum": ["en", "hi", "ta", "te", "kn", "ml", "bn"],
+          "description": "Preferred UI language code."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "updatedAt"]
+    },
+    "SearchHistoryEntry": {
+      "title": "SearchHistoryEntry",
+      "description": "Saved legal search query and plain-language answer owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the owner."
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Everyday search query entered by the user."
+        },
+        "lawTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Primary matched law title."
+        },
+        "lawSection": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Primary statutory or constitutional section."
+        },
+        "response": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 12000,
+          "description": "Plain-language AI Advocate response."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the search was saved."
+        }
+      },
+      "required": ["ownerId", "query", "lawTitle", "lawSection", "response", "createdAt"]
+    },
+    "BookmarkEntry": {
+      "title": "BookmarkEntry",
+      "description": "Bookmarked law or Constitution article saved by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the owner."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Title of the bookmarked law or article."
+        },
+        "section": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Article, BNS/IPC section, or Act citation."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000,
+          "description": "Plain-language summary of the saved law."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the bookmark was created."
+        }
+      },
+      "required": ["ownerId", "title", "section", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and language preferences, accessible only by the owner."
+    },
+    "/users/{userId}/searchHistory/{entryId}": {
+      "schema": { "$ref": "#/entities/SearchHistoryEntry" },
+      "description": "Private legal search history entries owned by the authenticated user."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/BookmarkEntry" },
+      "description": "Bookmarked laws and Constitutional articles owned by the authenticated user."
+    }
+  }
+}

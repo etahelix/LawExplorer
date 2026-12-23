@@ -1,4 +1,24 @@
-<svg width="38" height="49" viewBox="0 0 38 49" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path fill-rule="evenodd" clip-rule="evenodd" d="M11.875 0L17.8125 6.42623L24.0139 8.96994L27.1806 11.9153L38 14.3251L34.5694 21.0191C32.3264 21.3761 27.7083 22.224 27.1806 22.7596L25.5972 25.1694L27.4444 32.9344L22.6944 28.6503L25.7292 34.541L24.6736 43.2432L19.6597 36.0137L19.5278 49L10.2917 40.1639L8.97222 35.612L5.80556 39.6284L2.24306 28.7842L3.5625 23.8306L0 25.0355L4.22222 15.2623L0.923611 16.735L5.67361 9.50546L10.0278 7.09563L11.875 0ZM19.3958 10.041C20.5833 10.2195 23.0111 10.6836 23.2222 11.112L24.0139 12.7186C22.9583 12.9417 20.5569 12.7186 19.3958 10.041Z" fill="white"/>
-<path d="M20.4514 6.96175L15.9653 0.401639L14.9097 2.54372L18.0764 6.02459L20.4514 6.96175Z" fill="white"/>
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="crestGold" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="50%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2E1065" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#090318" stop-opacity="0.96"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 4L54 12.5V29.5C54 43.2 44.6 54.4 32 59C19.4 54.4 10 43.2 10 29.5V12.5L32 4Z" fill="url(#shieldFill)" stroke="url(#crestGold)" stroke-width="2.6"/>
+  <path d="M32 9.5L49 16.1V29.4C49 40.2 41.7 49.1 32 53C22.3 49.1 15 40.2 15 29.4V16.1L32 9.5Z" stroke="rgba(253,230,138,0.28)" stroke-width="1"/>
+  <path d="M32 16V42" stroke="url(#crestGold)" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="32" cy="15.5" r="2.2" fill="#FDE68A"/>
+  <path d="M19 22H45" stroke="url(#crestGold)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M21 22L16.5 32.5H25.5L21 22Z" stroke="#FDE68A" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M15.5 32.5C15.5 35.6 18 37.5 21 37.5C24 37.5 26.5 35.6 26.5 32.5H15.5Z" fill="url(#crestGold)"/>
+  <path d="M43 22L38.5 32.5H47.5L43 22Z" stroke="#FDE68A" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M37.5 32.5C37.5 35.6 40 37.5 43 37.5C46 37.5 48.5 35.6 48.5 32.5H37.5Z" fill="url(#crestGold)"/>
+  <path d="M25 42H39" stroke="url(#crestGold)" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M22.5 46H41.5" stroke="#FDE68A" stroke-width="2.2" stroke-linecap="round"/>
 </svg>

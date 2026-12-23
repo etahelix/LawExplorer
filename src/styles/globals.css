@@ -1,9 +1,158 @@
+@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import url("https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500&family=Fira+Sans&family=Raleway:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Roboto+Condensed:ital@1&family=Rubik:wght@400;500;700&display=swap");
+body {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  background-color: #05020f;
+  color: #f8f5ff;
+}
 
-/* body{
-   background-color: rgb(177, 245, 213);
-} */
+.font-display {
+  font-family: "Cinzel", "Playfair Display", Georgia, serif;
+}
+
+.font-editorial {
+  font-family: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+}
+
+html[lang="hi"] body {
+  font-family: "Noto Sans Devanagari", "Plus Jakarta Sans", sans-serif;
+  line-height: 1.6;
+}
+html[lang="ta"] body {
+  font-family: "Noto Sans Tamil", "Plus Jakarta Sans", sans-serif;
+  line-height: 1.6;
+}
+html[lang="te"] body {
+  font-family: "Noto Sans Telugu", "Plus Jakarta Sans", sans-serif;
+  line-height: 1.6;
+}
+html[lang="kn"] body {
+  font-family: "Noto Sans Kannada", "Plus Jakarta Sans", sans-serif;
+  line-height: 1.6;
+}
+html[lang="ml"] body {
+  font-family: "Noto Sans Malayalam", "Plus Jakarta Sans", sans-serif;
+  line-height: 1.6;
+}
+html[lang="bn"] body {
+  font-family: "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif;
+  line-height: 1.6;
+}
+
+@keyframes gradientShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes fadeInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes orbPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.55;
+  }
+}
+
+@keyframes sheenSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.animate-gradient-bg {
+  background: linear-gradient(125deg, #2b0f4d, #4c1d95, #0b041c, #1e0a3c, #070312);
+  background-size: 320% 320%;
+  animation: gradientShift 16s ease infinite;
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+.animate-fade-up {
+  animation: fadeInUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-up-delay-1 {
+  animation: fadeInUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+
+.animate-fade-up-delay-2 {
+  animation: fadeInUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+.animate-fade-up-delay-3 {
+  animation: fadeInUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.36s both;
+}
+
+.animate-orb-pulse {
+  animation: orbPulse 9s ease-in-out infinite;
+}
+
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.btn-shimmer:hover::after {
+  animation: sheenSweep 0.85s ease forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-gradient-bg,
+  .animate-float-slow,
+  .animate-fade-up,
+  .animate-fade-up-delay-1,
+  .animate-fade-up-delay-2,
+  .animate-fade-up-delay-3,
+  .animate-orb-pulse,
+  .btn-shimmer:hover::after {
+    animation: none !important;
+  }
+}

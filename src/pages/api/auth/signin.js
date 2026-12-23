@@ -1,82 +1,74 @@
 import { getSupabase } from "@/utils/database";
-import * as jwt from "jsonwebtoken";
+import { signAuthToken } from "@/utils/auth";
 
 export default async function handler(req, res) {
     try {
         if (req.method !== "POST") {
-            res.status(400).json({
+            return res.status(405).json({
                 success: false,
-                message: "Invalid Request Type",
+                message: "Method Not Allowed",
             });
-            return;
         }
 
-        const { phone, otp } = req.body;
+        const cleanPhone = String(req.body?.phone || "").replace(/\D/g, "");
+        const cleanOtp = String(req.body?.otp || "").trim();
 
-        if (!phone || !otp) {
-            res.status(403).json({
+        if (!cleanPhone || !cleanOtp) {
+            return res.status(400).json({
                 success: false,
-                message: "Phone and OTP are requrired.",
+                message: "Phone number and OTP are required.",
             });
-            return;
         }
 
         const supabase = getSupabase();
-        const { data: user, error: fetchError } = await supabase
+        const { data: userRecord, error: fetchError } = await supabase
             .from("users")
             .select("*")
-            .eq("phone", phone)
+            .eq("phone", cleanPhone)
             .maybeSingle();
 
         if (fetchError) {
             throw fetchError;
         }
 
-        if (!user) {
-            res.status(403).json({ success: false, message: "User not found" });
-            return;
-        }
-
-        if (user.is_verified === false) {
-            res.status(403).json({
+        if (!userRecord) {
+            return res.status(404).json({
                 success: false,
-                message: "User not verified",
+                message: "User not found. Please sign up first.",
             });
-            return;
         }
 
-        if (user.otp !== otp) {
-            res.status(403).json({
+        if (String(userRecord.otp || "") !== cleanOtp) {
+            return res.status(401).json({
                 success: false,
-                message: "Invalid OTP",
+                message: "Invalid OTP. Please check and try again.",
             });
-            return;
         }
-
-        const token = jwt.sign(
-            {
-                phone: user.phone,
-            },
-            process.env.NEXT_PUBLIC_ARGON_SECRET || "Hello@World",
-            {
-                expiresIn: "7d",
-            },
-        );
 
         await supabase
             .from("users")
             .update({
                 otp: null,
+                is_verified: true,
                 updated_at: new Date().toISOString(),
             })
-            .eq("phone", phone);
+            .eq("phone", cleanPhone);
 
-        res.status(200).json({
+        const user = {
+            name: userRecord.name || "Citizen",
+            phone: userRecord.phone,
+        };
+        const token = signAuthToken(user);
+
+        return res.status(200).json({
             success: true,
-            message: "User Signed in successfully.",
+            message: "Signed in successfully.",
             token,
+            user,
         });
     } catch (error) {
-        res.status(400).json({ success: false, error: error.message || error });
+        return res
+            .status(400)
+            .json({ success: false, message: error.message || String(error) });
     }
 }
