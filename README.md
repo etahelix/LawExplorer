@@ -6,3 +6,10 @@
 ## Developer Details
 - **Company:** Eta Helix
 - **Repository:** [etahelix/LawExplorer](https://github.com/etahelix/LawExplorer)
+
+## Legal, Privacy Policy & Terms
+- **Privacy Policy:** Available in-app at `/privacy-policy` ([privacy-policy.js](src/pages/privacy-policy.js))
+- **Terms of Use:** Available in-app at `/terms` ([terms.js](src/pages/terms.js))
+
+## Copyright
+© 2026 **Eta Helix**. All rights reserved.

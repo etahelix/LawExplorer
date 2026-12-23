@@ -76,8 +76,17 @@ const LandingA = () => {
                                 lawExplorer
                             </p>
                         </div>
-                        <div className="pl-5">
-                            Eta Helix • Terms of use | Privacy Policy
+                        <div className="pl-5 text-center">
+                            <Link href="/terms" className="hover:underline">
+                                Terms of Use
+                            </Link>{" "}
+                            |{" "}
+                            <Link href="/privacy-policy" className="hover:underline">
+                                Privacy Policy
+                            </Link>
+                            <div className="text-xs text-purple-200 mt-1">
+                                © 2026 Eta Helix. All rights reserved.
+                            </div>
                         </div>
                     </div>
                 </div>
