@@ -92,7 +92,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: actions/setup-go@v5
         with:
           go-version: '1.22'
@@ -101,10 +100,13 @@ jobs:
           targets: aarch64-linux-android
       - name: Install Android NDK & Build APK
         run: |
-          sdkmanager "ndk;26.3.11579264" "build-tools;34.0.0" "platforms;android-34"
-          NDK_HOME="$ANDROID_HOME/ndk/26.3.11579264"
-          BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
-          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "ndk;26.3.11579264" "build-tools;34.0.0" "platforms;android-34"
+          NDK_HOME="$SDK_ROOT/ndk/26.3.11579264"
+          BUILD_TOOLS="$SDK_ROOT/build-tools/34.0.0"
+          ANDROID_JAR="$SDK_ROOT/platforms/android-34/android.jar"
 
           mkdir -p dist/android/apk_root/lib/arm64-v8a
 
