@@ -40,7 +40,17 @@ const LandingA = () => {
                 <div className="">
                     <div className="h-[85%] w-full flex flex-col items-center justify-center text-xl sm:text-xl lg:text-4xl font-bold text-white">
                         Get started
-                        <div className="flex gap-10 pt-10">
+                        <div className="flex flex-wrap justify-center gap-6 pt-10">
+                            <Link href="/chat">
+                                <button
+                                    className="bg-[#8233A8] duration-200 hover:bg-[#9b44c4] text-xl text-white font-bold py-2 px-6 rounded focus:outline-none focus:shadow-outline"
+                                    type="button"
+                                >
+                                    Search Laws & Constitution
+                                </button>
+                            </Link>
+                        </div>
+                        <div className="flex gap-10 pt-6">
                             <Link href="/login">
                                 <button
                                     className="bg-[#632282] duration-200 hover:bg-[#8233A8]  text-xl text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-40"
@@ -67,7 +77,7 @@ const LandingA = () => {
                             </p>
                         </div>
                         <div className="pl-5">
-                            Terms of use | Privacy Policy
+                            Eta Helix • Terms of use | Privacy Policy
                         </div>
                     </div>
                 </div>
