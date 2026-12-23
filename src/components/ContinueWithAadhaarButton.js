@@ -6,7 +6,7 @@ const ContinueWithAadhaarButton = ({
     flow = "signin",
     onSuccess,
     onError,
-    label = "Continue with Aadhaar (Meri Pehchaan)",
+    label = "Continue with Aadhaar",
     className = "",
 }) => {
     const [loading, setLoading] = useState(false);
@@ -140,7 +140,7 @@ const ContinueWithAadhaarButton = ({
             className={`w-full flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#ff9933]/15 via-[#18102d] to-[#138808]/15 hover:from-[#ff9933]/25 hover:to-[#138808]/25 border border-amber-300/45 text-amber-100 font-semibold py-2.5 px-4 rounded-lg transition disabled:opacity-60 cursor-pointer ${className}`}
         >
             <ShieldCheck className="w-4 h-4 text-amber-300 shrink-0" />
-            <span className="truncate">{loading ? "Opening Meri Pehchaan..." : label}</span>
+            <span className="whitespace-nowrap">{loading ? "Opening Meri Pehchaan..." : label}</span>
         </button>
     );
 };

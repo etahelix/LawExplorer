@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import Head from "next/head";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { testConnection } from "@/lib/firebase";
+import AppHelperWidget from "@/components/AppHelperWidget";
+import AppUpdatePopup from "@/components/AppUpdatePopup";
 import "@/styles/globals.css";
 
 export default function App({ Component, pageProps }) {
@@ -24,6 +26,8 @@ export default function App({ Component, pageProps }) {
         />
       </Head>
       <Component {...pageProps} />
+      <AppHelperWidget />
+      <AppUpdatePopup />
     </LanguageProvider>
   );
 }

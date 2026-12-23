@@ -87,9 +87,9 @@ const Otp = () => {
         <AuthFrame>
             <form
                 onSubmit={handleVerify}
-                className="animate-fade-up-delay-1 bg-[#0b041c]/90 backdrop-blur-md border border-purple-400/25 shadow-2xl rounded-2xl p-7 sm:p-8 w-full max-w-md flex flex-col justify-center"
+                className="animate-fade-up-delay-1 w-full max-w-md flex flex-col justify-center lg:bg-[#0b041c]/90 lg:backdrop-blur-md lg:border lg:border-purple-400/25 lg:shadow-2xl lg:rounded-2xl lg:p-8"
             >
-                <h2 className="font-editorial text-3xl font-bold text-white mb-2">
+                <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-white mb-1.5">
                     Verify {t.otp}
                 </h2>
                 {phone && (

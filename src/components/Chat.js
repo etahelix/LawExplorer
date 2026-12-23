@@ -43,7 +43,8 @@ import {
     CONSTITUTION_SCHEDULES,
     MAJOR_AMENDMENTS_SUMMARY,
 } from "@/data/constitutionKnowledge";
-import { LANGUAGES, useLanguage } from "@/context/LanguageContext";
+import { useLanguage } from "@/context/LanguageContext";
+import LanguageMenu from "@/components/LanguageMenu";
 import { getClientSession, clearClientSession } from "@/utils/auth";
 import {
     auth,
@@ -720,22 +721,7 @@ const Chat = () => {
                             </button>
                         </div>
 
-                        <select
-                            value={lang}
-                            onChange={(e) => setLang(e.target.value)}
-                            aria-label={t.languageLabel}
-                            className="bg-[#180a33] text-purple-100 text-xs sm:text-sm font-medium px-2.5 py-2 rounded-lg border border-purple-400/25 focus:outline-none focus:border-amber-300 cursor-pointer"
-                        >
-                            {LANGUAGES.map((item) => (
-                                <option
-                                    key={item.code}
-                                    value={item.code}
-                                    className="bg-[#150a29] text-white"
-                                >
-                                    {item.nativeLabel}
-                                </option>
-                            ))}
-                        </select>
+                        <LanguageMenu compact />
 
                         <div className="flex items-center gap-2 pl-2 border-l border-purple-400/25">
                             <button
