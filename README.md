@@ -1,35 +1,8 @@
-<h1 align="center">
-LawExplorer
-</h1>
+# LawExplorer
 
-<p align="center">
-Built by <strong>Eta Helix</strong>
-</p>
+## About the App
+**LawExplorer** is an AI-powered Indian legal assistant web application built to help users explore the **Constitution of India**, search Indian laws, and understand crime details, applicable **BNS / IPC** sections, and punishments through an AI Advocate interface.
 
-## About
-LawExplorer is a personal law assistant web application developed by **Eta Helix**.
-
-## Getting Started
-
-### 1. Environment Setup
-Copy `.env.example` to `.env.local` and fill in your Supabase, OpenAI, Twilio, and JWT credentials:
-```bash
-cp .env.example .env.local
-```
-
-### 2. Start Development Server
-```bash
-npm install
-npm run dev
-```
-
-### 3. Docker
-```bash
-docker build -t lawexplorer .
-docker run -p 3000:3000 lawexplorer
-```
-
-### 4. Expose Locally with ngrok
-```bash
-ngrok start --config=ngrok.yml lawexplorer
-```
+## Developer Details
+- **Company:** Eta Helix
+- **Repository:** [etahelix/LawExplorer](https://github.com/etahelix/LawExplorer)
