@@ -1,18 +1,45 @@
 # Copyright (c) 2026 Eta Helix. All Rights Reserved.
-# PROPRIETARY & CONFIDENTIAL — DO NOT COPY.
+# PROPRIETARY & CONFIDENTIAL — DO NOT COPY, REDISTRIBUTE, OR MODIFY WITHOUT WRITTEN PERMISSION.
 
-name: Build & Publish Releases (EXE, Linux, APK, IPA)
+name: Build & Publish All LawExplorer Releases
 
 on:
   push:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag name (e.g. v1.0.1)'
+        required: false
+        default: 'v1.0.0'
 
 permissions:
   contents: write
 
 jobs:
+  build-web:
+    name: Web (Next.js Standalone)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies & Build Web Standalone
+        run: |
+          rm -f pnpm-lock.yaml server/pnpm-lock.yaml
+          npm install
+          npm run build
+          mkdir -p dist/web
+          cp -r .next/static .next/standalone/.next/static
+          cp -r public .next/standalone/public
+          tar -czf dist/web/LawExplorer-web-standalone.tar.gz -C .next/standalone .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: dist/web/*
+
   build-windows:
     name: Windows (.exe)
     runs-on: windows-latest
@@ -89,7 +116,7 @@ jobs:
           CC="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" \
           CGO_ENABLED=1 GOOS=android GOARCH=arm64 go build -ldflags="-s -w" -o dist/android/apk_root/lib/arm64-v8a/liblawexplorer_go.so main.go
 
-          # Create AndroidManifest.xml and package unsigned -> debug-signed APK
+          # Create AndroidManifest.xml and package signed APK
           cat <<'EOF' > dist/android/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -121,7 +148,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
-      - name: Build Rust & Go iOS IPA
+      - name: Build Rust & iOS IPA
         run: |
           mkdir -p dist/ios/Payload/LawExplorer.app
           cargo build --manifest-path rust/Cargo.toml --release --target aarch64-apple-ios
@@ -164,21 +191,29 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
-    needs: [build-windows, build-linux, build-android-apk, build-ios-ipa]
+    needs: [build-web, build-windows, build-linux, build-android-apk, build-ios-ipa]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
+      - name: Determine Release Tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ github.event.inputs.release_tag }}" ]; then
+            echo "tag=${{ github.event.inputs.release_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: "LawExplorer ${{ github.ref_name }}"
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "LawExplorer ${{ steps.meta.outputs.tag }}"
           body: |
             ## LawExplorer Cross-Platform Release
-            Built with **Go** & **Rust** for Windows (`.exe`), Linux, Android (`.apk`), and iOS (`.ipa`).
+            Includes **Web** (`LawExplorer-web-standalone.tar.gz`), **Windows** (`.exe`), **Linux** (`amd64`), **Android** (`.apk`), and **iOS** (`.ipa`).
 
             ### Proprietary Notice — DO NOT COPY
             © 2026 **Eta Helix**. All rights reserved. Do not copy, redistribute, or modify without written permission.

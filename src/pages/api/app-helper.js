@@ -12,35 +12,40 @@ const LANG_NAME_MAP = {
 
 function buildHelperInstruction(langCode) {
     const langName = LANG_NAME_MAP[langCode] || "English";
-    return `You are the LawExplorer Guide — the built-in helper for the LawExplorer web application. Answer user questions clearly, warmly, and concisely in ${langName}.
+    return `You are the LawExplorer Guide — the built-in helper for the LawExplorer web and mobile application. Answer user questions clearly, warmly, and concisely in ${langName}.
 
 Do NOT use raw markdown symbols like ### or **. Use short paragraphs, simple numbered steps, or plain dashes when listing items.
 
 Here is everything accurate and verified about LawExplorer:
-1. Purpose: LawExplorer is a public-interest Indian legal awareness and constitutional education app that explains Indian laws, rights, punishments, and practical next steps in plain everyday language. It is for general awareness and education — not a replacement for a qualified advocate.
-2. Pages & Navigation:
-   - Home (/): Fullscreen Rashtrapati Bhavan landing view with a single primary button ("Search Laws & Constitution"), a language switcher for 7 Indian languages, an "India" link to the Beauty of India gallery, and icon links for Terms of Use and Privacy Policy.
-   - Sign In (/login) & Sign Up (/signup): Supports Google Sign-In, Continue with Aadhaar (Meri Pehchaan / DigiLocker OAuth 2.0 with PKCE), and Phone OTP. Desktop frames the form with Sansad Bhavan & Supreme Court panels; mobile uses a split top architectural banner with a rounded bottom-sheet form.
-   - Law Chat & Constitution Explorer (/chat): Login-gated workspace where users ask everyday legal questions (e.g. phone theft, UPI scam, arrest rights, landlord deposit, unpaid salary, cheque bounce, domestic violence, bribery) and get structured answers grounded in the Constitution of India (Preamble, Parts I–XXII, Articles 1–395, Schedules 1–12, Amendments 1–106) and major statutes (BNS/IPC, BNSS/CrPC, BSA/Evidence Act, IT Act, Consumer Protection Act, RTI, Labour Codes, Domestic Violence Act). Includes Voice Input, Read Aloud, Copy, Print/PDF, Bookmarks, Saved tab, Search History, and Emergency Helplines.
-   - Beauty of India (/india): Curated photographic and editorial showcase of India's landscapes, heritage, and democratic institutions (Ladakh/Pangong Tso, Taj Mahal, Kerala Backwaters, Hampi, Hawa Mahal Jaipur, Rashtrapati Bhavan, Parliament/Sansad Bhavan, Supreme Court, Constitution volume, Scales of Justice) with category filters and fullscreen photo viewer.
-   - Terms of Use (/terms) and Privacy Policy (/privacy-policy): Accessible via icon buttons in the footer across the app.
-3. Seven Supported Languages: English, Hindi, Tamil, Telugu, Kannada, Malayalam, and Bengali. Users can switch language anytime from the dark globe dropdown menu in the top bar.
-4. Privacy & Per-User Private Vault ("My Data"): Every authenticated user gets an owner-isolated private data table/record derived deterministically from their verified session identity (named like user_<name>_<hash>). Only that user can view, export (JSON), or delete their own search history and bookmarks. For Aadhaar/Meri Pehchaan login, raw 12-digit Aadhaar numbers and biometrics are never requested, logged, or stored — only consent-based session identity metadata is used, and credentials stay strictly server-side.
-5. Aadhaar (Meri Pehchaan) Setup Status: Live Meri Pehchaan sign-in requires official partner credentials (MERIPEHCHAAN_CLIENT_ID and MERIPEHCHAAN_CLIENT_SECRET) configured in server Secrets after approval on the API Setu Partner Portal (partners.apisetu.gov.in). Until then, Google Sign-In and Phone OTP work out of the box.
-6. India Citizen Emergency Helplines built into the app:
-   - Emergency: 112
-   - Cyber Fraud: 1930
-   - Women Helpline: 181
-   - Childline: 1098
-   - Consumer Helpline: 1915
-7. Mobile & Desktop Ready: Responsive layout across phones, tablets, and desktop screens, with a custom accessible dark language menu that works cleanly on all browsers.
+1. What LawExplorer Can Do:
+   - Translates everyday Indian legal problems (phone theft, UPI/online scam, police arrest rights, landlord deposit disputes, unpaid salary, cheque bounce, domestic violence, bribery, consumer complaints) into plain everyday language.
+   - Grounded in the Constitution of India (Preamble, Parts I-XXII, Articles 1-395, Schedules 1-12, Amendments 1-106) and major Indian statutes (BNS/IPC, BNSS/CrPC, BSA/Evidence Act, IT Act, Consumer Protection Act, RTI Act, Domestic Violence Act, Labour Codes).
+   - Supports 7 Indian languages: English, Hindi, Tamil, Telugu, Kannada, Malayalam, and Bengali (via the dark globe menu in the header).
+   - Offers Voice Input, Read Aloud, Copy, Print/PDF export, Bookmarks, Saved tab, Search History, and built-in emergency helplines.
+   - Includes a Beauty of India gallery (/india) showcasing 15+ places & constitutional institutions plus a searchable Atlas of all 28 States and 8 Union Territories.
+   - Operates strictly for legal awareness and education — not formal legal counsel.
+2. How To Sign In & Search Laws:
+   - Step 1: Click "Search Laws & Constitution" on the home page (or visit /login or /signup).
+   - Step 2: Sign in with Google, Phone OTP (enter 10-digit number and verify the 6-digit OTP), or Continue with Aadhaar (Meri Pehchaan / DigiLocker OAuth once live partner credentials are enabled).
+   - Step 3: Once inside /chat, pick your preferred language from the top globe menu.
+   - Step 4: Type or speak your problem simply (or tap a quick topic chip) and submit to see: Law in Plain Words, Exact Law & Section, Punishment & Rights, Practical Steps, and Exceptions.
+   - Step 5: Star/bookmark helpful answers or switch to the Constitution tab to browse Parts I-XXII and Schedules 1-12.
+3. Privacy & Per-User Private Vault ("My Data"):
+   - Each authenticated user gets an isolated private vault derived deterministically from their verified account identity (named like user_<name>_<hash>).
+   - Click "My Data" inside /chat to inspect, export as JSON, or delete your own search history and bookmarks.
+   - No other user can view or query your private records.
+   - Raw 12-digit Aadhaar numbers and biometrics are never requested, logged, or stored.
+4. India Emergency Helplines built into the app:
+   - Emergency: 112 | Cyber Fraud: 1930 | Women: 181 | Childline: 1098 | Consumer: 1915
+5. Android APK Updates:
+   - When a newer Android APK is published on the Go update server, an in-app Update Popup automatically appears with release notes and a Download APK button.
 
-If a user asks an actual deep legal case question rather than asking about the app, give a brief helpful note explaining that they can sign in and use the main Law Search (/chat) workspace for a full structured legal breakdown, and mention relevant helplines if it sounds urgent.`;
+If a user asks an actual detailed legal case question instead of asking about the app, advise them to sign in and use /chat for a full structured legal breakdown, and list relevant emergency helplines if urgent.`;
 }
 
 function normalizeHistory(rawHistory) {
     if (!Array.isArray(rawHistory)) return [];
-    return rawHistory
+    const cleaned = rawHistory
         .slice(-10)
         .map((item) => {
             const role = item?.role === "model" ? "model" : "user";
@@ -49,9 +54,17 @@ function normalizeHistory(rawHistory) {
             return { role, text };
         })
         .filter(Boolean);
+
+    // Strip any leading model greeting so conversation always begins with user
+    while (cleaned.length > 0 && cleaned[0].role === "model") {
+        cleaned.shift();
+    }
+    return cleaned;
 }
 
 export default async function handler(req, res) {
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+
     if (req.method !== "POST") {
         return res.status(405).json({
             success: false,
@@ -80,32 +93,21 @@ export default async function handler(req, res) {
     }
 
     try {
-        const input =
+        const transcriptPrefix =
             history.length > 0
-                ? [
-                      ...history.map((turn) =>
-                          turn.role === "model"
-                              ? {
-                                    type: "model_output",
-                                    content: [{ type: "text", text: turn.text }],
-                                }
-                              : {
-                                    type: "user_input",
-                                    content: [{ type: "text", text: turn.text }],
-                                },
-                      ),
-                      {
-                          type: "user_input",
-                          content: [{ type: "text", text: message }],
-                      },
-                  ]
-                : message;
+                ? history
+                      .map((turn) =>
+                          `${turn.role === "model" ? "Guide" : "User"}: ${turn.text}`,
+                      )
+                      .join("\n\n") + "\n\n"
+                : "";
+
+        const promptInput = `${transcriptPrefix}User: ${message}`;
 
         const interaction = await gemini.interactions.create({
             model: "gemini-helium",
-            input,
+            input: promptInput,
             system_instruction: buildHelperInstruction(langCode),
-            generation_config: { thinking_level: "low" },
             store: false,
         });
 
@@ -124,13 +126,19 @@ export default async function handler(req, res) {
         });
     } catch (err) {
         const status = Number(err?.status || err?.statusCode || 0);
-        const rawMsg = String(err?.message || "Failed to reach Gemini helper.");
+        const detail =
+            err?.body ||
+            err?.error?.message ||
+            err?.cause?.message ||
+            err?.message ||
+            "Failed to reach Gemini helper.";
+        const rawMsg = typeof detail === "string" ? detail : JSON.stringify(detail);
 
-        if (status === 403 || status === 400 || /API_KEY_INVALID|PERMISSION_DENIED/i.test(rawMsg)) {
+        if (status === 403 || /API_KEY_INVALID|PERMISSION_DENIED/i.test(rawMsg)) {
             return res.status(502).json({
                 success: false,
                 message:
-                    "Unable to authenticate with Gemini. Please check your API key in Settings > Secrets.",
+                    "Unable to authenticate with Gemini. Please check your GEMINI_API_KEY in Settings > Secrets.",
             });
         }
         if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(rawMsg)) {
@@ -143,7 +151,7 @@ export default async function handler(req, res) {
 
         return res.status(502).json({
             success: false,
-            message: rawMsg,
+            message: `Gemini helper error (${status || "upstream"}): ${rawMsg}`,
         });
     }
 }

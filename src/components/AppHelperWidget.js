@@ -13,16 +13,16 @@ const STARTER_QUESTIONS = [
     "Where is the Beauty of India page?",
 ];
 
+const INITIAL_GREETING = {
+    role: "model",
+    text: "Hello! I am the LawExplorer Guide. Ask me anything about what this app can do, how to sign in and search laws, your private data vault, supported languages, or the Beauty of India gallery.",
+};
+
 const AppHelperWidget = () => {
     const { lang } = useLanguage();
     const [open, setOpen] = useState(false);
     const [input, setInput] = useState("");
-    const [messages, setMessages] = useState([
-        {
-            role: "model",
-            text: "Hello! I am the LawExplorer Guide. Ask me anything about how this app works, signing in, your private data vault, supported languages, or where to explore India.",
-        },
-    ]);
+    const [messages, setMessages] = useState([INITIAL_GREETING]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const endRef = useRef(null);
@@ -39,7 +39,8 @@ const AppHelperWidget = () => {
 
         setError("");
         setInput("");
-        const priorHistory = messages.slice(-8);
+        // Exclude the static initial greeting from conversation history
+        const priorHistory = messages.slice(1).slice(-8);
         setMessages((prev) => [...prev, { role: "user", text: clean }]);
         setLoading(true);
 
@@ -53,7 +54,19 @@ const AppHelperWidget = () => {
                     history: priorHistory,
                 }),
             });
-            const data = await res.json();
+
+            const rawTextBody = await res.text();
+            let data = null;
+            try {
+                data = rawTextBody ? JSON.parse(rawTextBody) : null;
+            } catch {
+                throw new Error(
+                    res.status >= 500
+                        ? "The server is restarting or unavailable right now. Please try again in a few seconds."
+                        : "Received an unexpected response from the helper endpoint.",
+                );
+            }
+
             if (!res.ok || !data?.success) {
                 throw new Error(
                     data?.message || "Could not get a response from the helper.",

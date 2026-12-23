@@ -16,8 +16,15 @@ const GoogleSignInButton = ({ onSuccess, onError, className = "", label = "Conti
             if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
                 return;
             }
-            const msg =
+            const host =
+                typeof window !== "undefined" ? window.location.hostname : "";
+            let msg =
                 err?.message || "Could not sign in with Google. Please try again.";
+            if (code === "auth/unauthorized-domain") {
+                msg = `Add "${host}" to Firebase Console > Authentication > Settings > Authorized domains.`;
+            } else if (code === "auth/popup-blocked") {
+                msg = "Please allow popups for this site and try Google Sign-In again.";
+            }
             if (onError) onError(msg);
         } finally {
             setLoading(false);
