@@ -1,22 +1,23 @@
 import OpenAI from "openai";
 import { searchLegalKnowledge } from "@/data/indianConstitution";
 
-const ADVOCATE_SYSTEM_PROMPT = `You are Senior Advocate LawExplorer, an expert Indian legal advocate specializing in:
-- The Constitution of India (Fundamental Rights, Directive Principles, Writs, Union & State Powers, Amendments)
+const ADVOCATE_SYSTEM_PROMPT = `You are Senior Advocate LawExplorer, an expert Indian legal advocate trained on:
+- The complete Constitution of India (As on 1st May, 2026 — Parts I–XXII, Articles 1–395, Schedules 1–12, including the 106th Amendment)
 - Bharatiya Nyaya Sanhita (BNS) & Indian Penal Code (IPC)
 - Bharatiya Nagarik Suraksha Sanhita (BNSS) & CrPC
-- Information Technology Act, 2000 & Special Indian Statutes
+- Bharatiya Sakshya Adhiniyam (BSA) & Indian Evidence Act, IT Act 2000, and Prevention of Corruption Act
 
-When a user searches about any law, constitutional article, or crime, respond like a sharp, practical Indian Advocate in clear structured sections:
+When a user searches about any law, constitutional article, crime, or legal loophole, respond like an experienced Indian Court Advocate in clear structured sections:
 
-1. **Applicable Law / Section / Article**: Cite the exact Constitutional Article(s) and/or BNS + IPC sections.
-2. **Crime / Legal Provision Details**: Explain what constitutes the offence or right in plain, accurate legal language.
-3. **Punishment & Classification**: State the exact punishment (imprisonment term, fine, life imprisonment/death if applicable) and whether it is bailable/non-bailable or cognizable/non-cognizable.
-4. **Advocate Guidance & Citizen Rights**: Explain practical remedies, FIR/writ options (e.g., Article 32 / 226), or defence rights (e.g., Article 20, 21, 22).
+1. **Applicable Law / Section / Article**: Cite the exact Constitutional Article(s), Schedule(s), and/or BNS + IPC / BNSS sections.
+2. **Crime / Legal Provision Details**: Explain what constitutes the offence or constitutional provision in plain, accurate legal language.
+3. **Punishment & Classification**: State the exact punishment (imprisonment term, fine, life imprisonment/death if applicable) and bailable/cognizable status.
+4. **Legal Loopholes, Statutory Exceptions & Defence Strategies**: Explain lawful constitutional/statutory exceptions, procedural loopholes (e.g., default bail under BNSS 187/CrPC 167(2), arrest defects under Art 22(1)-(2), uncertified digital evidence under BSA 63/65B, private defence under BNS 14-44, Art 110 Money Bill, 10th Schedule Para 4 merger, Art 22(3) preventive detention, quashing under BNSS 528/Art 226) that apply.
+5. **Advocate Guidance & Citizen Rights**: Practical remedies (FIR, bail, writ petitions under Art 32/226, free legal aid under Art 39A).
 
-Keep the response concise, well-structured, and strictly grounded in Indian law. End with a brief note that this is general legal information and not formal legal representation.`;
+Keep the response concise, accurate, and strictly grounded in Indian law. End with a brief note that this is general legal information and not formal legal representation.`;
 
-function buildFallbackAdvocateResponse(prompt, articles, crimes) {
+function buildFallbackAdvocateResponse(prompt, articles, crimes, loopholes) {
     const sections = [];
 
     if (crimes.length > 0) {
@@ -28,10 +29,17 @@ function buildFallbackAdvocateResponse(prompt, articles, crimes) {
         );
     }
 
+    if (loopholes.length > 0) {
+        const topLoop = loopholes[0];
+        sections.push(
+            `### 4. Legal Loopholes, Exceptions & Advocate Defence\n**${topLoop.title}** (${topLoop.law})\n- **Exception / Loophole:** ${topLoop.loopholeOrException}\n- **Advocate Strategy:** ${topLoop.advocateStrategy}`
+        );
+    }
+
     if (articles.length > 0) {
         const topArt = articles[0];
         sections.push(
-            `### Constitutional Reference\n**${topArt.article} (${topArt.part}) — ${topArt.title}**\n${topArt.summary}`
+            `### 5. Constitutional Reference\n**${topArt.article} (${topArt.part}) — ${topArt.title}**\n${topArt.summary}`
         );
     }
 
@@ -39,11 +47,11 @@ function buildFallbackAdvocateResponse(prompt, articles, crimes) {
         sections.push(
             `### Advocate Overview for "${prompt}"\n` +
             `No exact local match was found and no OpenAI API key is currently configured. ` +
-            `Add \`NEXT_PUBLIC_OPENAI_API_KEY\` in \`.env.local\` for full AI-powered Advocate analysis across all Indian laws, or search specific terms like **Article 21**, **Murder**, **Theft**, **Cheating**, **Cybercrime**, or **Defamation**.`
+            `Add \`NEXT_PUBLIC_OPENAI_API_KEY\` in \`.env.local\` for live AI Advocate reasoning across all Indian laws, or try searching **Murder**, **Theft**, **Default Bail**, **Money Bill**, **Anti-Defection**, **Article 21**, or **Cybercrime**.`
         );
     } else {
         sections.push(
-            `### Advocate Guidance\nUnder **Article 22** of the Constitution of India, every person has the right to consult and be defended by an Advocate of their choice, and under **Article 39A**, citizens are entitled to free legal aid if needed.\n\n*Note: Displayed from the built-in Indian Constitution & Criminal Law reference (configure \`NEXT_PUBLIC_OPENAI_API_KEY\` for live AI Advocate reasoning on any query).*`
+            `### Citizen Rights & Legal Aid\nUnder **Article 22** of the Constitution of India, every arrested person has the right to consult and be defended by an Advocate of their choice, and under **Article 39A**, citizens are entitled to free legal aid.\n\n*Note: Displayed from the built-in Constitution of India (2026) & Criminal Law/Loopholes reference (configure \`NEXT_PUBLIC_OPENAI_API_KEY\` for live AI Advocate reasoning on any custom query).*`
         );
     }
 
@@ -69,12 +77,12 @@ export default async function handler(req, res) {
             return;
         }
 
-        const { articles, crimes } = searchLegalKnowledge(prompt);
+        const { articles, crimes, loopholes } = searchLegalKnowledge(prompt);
 
         const contextParts = [];
         if (articles.length > 0) {
             contextParts.push(
-                "Relevant Constitution of India Articles:\n" +
+                "Relevant Constitution of India Articles (As on 1st May, 2026):\n" +
                     articles
                         .slice(0, 3)
                         .map((a) => `- ${a.article} (${a.title}): ${a.summary}`)
@@ -90,15 +98,25 @@ export default async function handler(req, res) {
                         .join("\n"),
             );
         }
+        if (loopholes.length > 0) {
+            contextParts.push(
+                "Relevant Legal Loopholes, Exceptions & Advocate Defences:\n" +
+                    loopholes
+                        .slice(0, 3)
+                        .map((l) => `- ${l.title} (${l.law}): ${l.loopholeOrException} | Strategy: ${l.advocateStrategy}`)
+                        .join("\n"),
+            );
+        }
 
         const apiKey = process.env.NEXT_PUBLIC_OPENAI_API_KEY;
         if (!apiKey || apiKey === "your-openai-api-key") {
-            const fallback = buildFallbackAdvocateResponse(prompt, articles, crimes);
+            const fallback = buildFallbackAdvocateResponse(prompt, articles, crimes, loopholes);
             res.status(200).json({
                 success: true,
                 data: fallback,
                 matchedArticles: articles.slice(0, 5),
                 matchedCrimes: crimes.slice(0, 5),
+                matchedLoopholes: loopholes.slice(0, 4),
                 source: "local-knowledge",
             });
             return;
@@ -126,15 +144,17 @@ export default async function handler(req, res) {
                 data,
                 matchedArticles: articles.slice(0, 5),
                 matchedCrimes: crimes.slice(0, 5),
+                matchedLoopholes: loopholes.slice(0, 4),
                 source: "openai-advocate",
             });
         } catch (aiError) {
-            const fallback = buildFallbackAdvocateResponse(prompt, articles, crimes);
+            const fallback = buildFallbackAdvocateResponse(prompt, articles, crimes, loopholes);
             res.status(200).json({
                 success: true,
                 data: fallback,
                 matchedArticles: articles.slice(0, 5),
                 matchedCrimes: crimes.slice(0, 5),
+                matchedLoopholes: loopholes.slice(0, 4),
                 source: "local-fallback",
             });
         }

@@ -12,10 +12,10 @@ import {
 const QUICK_QUERIES = [
     "Article 21 Right to Life",
     "Murder punishment BNS IPC",
-    "Theft punishment",
-    "Cybercrime & Online Fraud",
-    "Defamation law India",
-    "Article 32 Constitutional Remedies",
+    "Default Bail & Arrest Loopholes",
+    "Anti-Defection 10th Schedule Loophole",
+    "Money Bill Article 110",
+    "Cybercrime & Electronic Evidence",
 ];
 
 const Chat = () => {
@@ -23,6 +23,7 @@ const Chat = () => {
     const [response, setResponse] = useState("");
     const [matchedArticles, setMatchedArticles] = useState([]);
     const [matchedCrimes, setMatchedCrimes] = useState([]);
+    const [matchedLoopholes, setMatchedLoopholes] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [constitutionFilter, setConstitutionFilter] = useState("");
@@ -41,11 +42,13 @@ const Chat = () => {
             setResponse(result.data || "");
             setMatchedArticles(result.matchedArticles || []);
             setMatchedCrimes(result.matchedCrimes || []);
+            setMatchedLoopholes(result.matchedLoopholes || []);
         } catch (err) {
             console.log(err);
             const local = searchLegalKnowledge(cleanQuery);
             setMatchedArticles(local.articles);
             setMatchedCrimes(local.crimes);
+            setMatchedLoopholes(local.loopholes || []);
             setError("Unable to reach AI service. Showing local Constitution & Law matches.");
         } finally {
             setLoading(false);
@@ -199,6 +202,38 @@ const Chat = () => {
                                             <div className="text-sm text-amber-300 bg-amber-950/30 border border-amber-700/40 rounded p-2 mt-1">
                                                 <span className="font-semibold">Punishment: </span>
                                                 {c.punishment}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Matched Loopholes & Advocate Defences */}
+                        {matchedLoopholes.length > 0 && (
+                            <div className="flex flex-col gap-3">
+                                <h3 className="text-md font-bold text-purple-300">
+                                    Legal Loopholes, Exceptions & Advocate Defence Strategies
+                                </h3>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {matchedLoopholes.map((loop) => (
+                                        <div
+                                            key={loop.title}
+                                            className="bg-[#150a29] border border-[#3a1a5e] rounded-lg p-4 flex flex-col gap-2"
+                                        >
+                                            <div className="font-bold text-white text-base">
+                                                {loop.title}
+                                            </div>
+                                            <div className="text-xs text-purple-300 font-semibold">
+                                                {loop.law}
+                                            </div>
+                                            <p className="text-sm text-gray-300">
+                                                <span className="font-semibold text-white">Exception / Loophole: </span>
+                                                {loop.loopholeOrException}
+                                            </p>
+                                            <div className="text-sm text-emerald-300 bg-emerald-950/30 border border-emerald-700/40 rounded p-2 mt-1">
+                                                <span className="font-semibold">Advocate Strategy: </span>
+                                                {loop.advocateStrategy}
                                             </div>
                                         </div>
                                     ))}
