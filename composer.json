@@ -1,0 +1,14 @@
+{
+    "name": "etahelix/lawexplorer",
+    "description": "LawExplorer AI Indian Legal Assistant & Constitution Explorer by Eta Helix (Proprietary - DO NOT COPY)",
+    "type": "project",
+    "license": "proprietary",
+    "authors": [
+        {
+            "name": "Eta Helix"
+        }
+    ],
+    "require": {
+        "php": ">=8.1"
+    }
+}

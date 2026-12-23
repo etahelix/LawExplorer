@@ -1,0 +1,186 @@
+# Copyright (c) 2026 Eta Helix. All Rights Reserved.
+# PROPRIETARY & CONFIDENTIAL — DO NOT COPY.
+
+name: Build & Publish Releases (EXE, Linux, APK, IPA)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Go & Rust Windows EXE
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/windows
+          $env:GOOS = "windows"; $env:GOARCH = "amd64"
+          go build -ldflags="-s -w" -o dist/windows/LawExplorer-windows-amd64.exe main.go
+          cargo build --manifest-path rust/Cargo.toml --release
+          Copy-Item rust/target/release/lawexplorer-rust.exe dist/windows/lawexplorer-rust-windows-amd64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: dist/windows/*
+
+  build-linux:
+    name: Linux (amd64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Go & Rust Linux Binaries
+        run: |
+          mkdir -p dist/linux
+          GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o dist/linux/LawExplorer-linux-amd64 main.go
+          cargo build --manifest-path rust/Cargo.toml --release
+          cp rust/target/release/lawexplorer-rust dist/linux/lawexplorer-rust-linux-amd64
+          tar -czvf dist/linux/LawExplorer-linux-amd64.tar.gz -C dist/linux LawExplorer-linux-amd64 lawexplorer-rust-linux-amd64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-linux
+          path: dist/linux/*
+
+  build-android-apk:
+    name: Android (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Install Android NDK & Build APK
+        run: |
+          sdkmanager "ndk;26.3.11579264" "build-tools;34.0.0" "platforms;android-34"
+          NDK_HOME="$ANDROID_HOME/ndk/26.3.11579264"
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+
+          mkdir -p dist/android/apk_root/lib/arm64-v8a
+
+          # Build Rust native library for arm64-v8a
+          cargo install cargo-ndk --locked
+          ANDROID_NDK_HOME="$NDK_HOME" cargo ndk -t arm64-v8a -o dist/android/apk_root/lib build --manifest-path rust/Cargo.toml --release
+
+          # Build Go Android binary for arm64
+          CC="$NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang" \
+          CGO_ENABLED=1 GOOS=android GOARCH=arm64 go build -ldflags="-s -w" -o dist/android/apk_root/lib/arm64-v8a/liblawexplorer_go.so main.go
+
+          # Create AndroidManifest.xml and package unsigned -> debug-signed APK
+          cat <<'EOF' > dist/android/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="com.etahelix.lawexplorer"
+              android:versionCode="1"
+              android:versionName="1.0.0">
+              <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+              <application android:label="LawExplorer" android:hasCode="false" />
+          </manifest>
+          EOF
+
+          "$BUILD_TOOLS/aapt" package -f -M dist/android/AndroidManifest.xml -I "$ANDROID_JAR" -F dist/android/LawExplorer-unsigned.apk dist/android/apk_root
+          "$BUILD_TOOLS/zipalign" -f 4 dist/android/LawExplorer-unsigned.apk dist/android/LawExplorer-aligned.apk
+          keytool -genkeypair -v -keystore dist/android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Eta Helix, O=Eta Helix, C=IN"
+          "$BUILD_TOOLS/apksigner" sign --ks dist/android/debug.keystore --ks-pass pass:android --out dist/android/LawExplorer-android.apk dist/android/LawExplorer-aligned.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: dist/android/LawExplorer-android.apk
+
+  build-ios-ipa:
+    name: iOS (.ipa)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Build Rust & Go iOS IPA
+        run: |
+          mkdir -p dist/ios/Payload/LawExplorer.app
+          cargo build --manifest-path rust/Cargo.toml --release --target aarch64-apple-ios
+
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          cat <<'EOF' > dist/ios/ios_main.c
+          #include <stdio.h>
+          extern const char* lawexplorer_version(void);
+          extern const char* lawexplorer_notice(void);
+          int main(void) {
+              printf("LawExplorer iOS %s - %s\n", lawexplorer_version(), lawexplorer_notice());
+              return 0;
+          }
+          EOF
+
+          xcrun --sdk iphoneos clang -arch arm64 -isysroot "$SDK_PATH" -miphoneos-version-min=15.0 \
+            dist/ios/ios_main.c rust/target/aarch64-apple-ios/release/liblawexplorer_core.a \
+            -o dist/ios/Payload/LawExplorer.app/LawExplorer
+
+          cat <<'EOF' > dist/ios/Payload/LawExplorer.app/Info.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key><string>LawExplorer</string>
+            <key>CFBundleIdentifier</key><string>com.etahelix.lawexplorer</string>
+            <key>CFBundleName</key><string>LawExplorer</string>
+            <key>CFBundleVersion</key><string>1.0.0</string>
+            <key>CFBundleShortVersionString</key><string>1.0.0</string>
+            <key>LSRequiresIPhoneOS</key><true/>
+          </dict>
+          </plist>
+          EOF
+
+          (cd dist/ios && zip -r LawExplorer-ios.ipa Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-ios
+          path: dist/ios/LawExplorer-ios.ipa
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-linux, build-android-apk, build-ios-ipa]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "LawExplorer ${{ github.ref_name }}"
+          body: |
+            ## LawExplorer Cross-Platform Release
+            Built with **Go** & **Rust** for Windows (`.exe`), Linux, Android (`.apk`), and iOS (`.ipa`).
+
+            ### Proprietary Notice — DO NOT COPY
+            © 2026 **Eta Helix**. All rights reserved. Do not copy, redistribute, or modify without written permission.
+          files: |
+            artifacts/*

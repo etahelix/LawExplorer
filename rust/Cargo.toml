@@ -1,0 +1,20 @@
+[package]
+name = "lawexplorer_native"
+version = "1.0.0"
+edition = "2021"
+authors = ["Eta Helix"]
+description = "LawExplorer native cross-platform runtime and FFI core (Windows EXE, Linux, Android APK, iOS IPA). Proprietary - DO NOT COPY."
+license = "Proprietary"
+
+[lib]
+name = "lawexplorer_core"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[[bin]]
+name = "lawexplorer-rust"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
