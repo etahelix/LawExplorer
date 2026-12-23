@@ -1,8 +1,8 @@
-import express from 'express';
+const express = require('express');
 
-import config from './config';
-import Loaders from './loaders';
-import Logger from './loaders/logger';
+const config = require('./config');
+const Loaders = require('./loaders');
+const Logger = require('./loaders/logger');
 
 async function startServer() {
   const app = express();

@@ -1,13 +1,8 @@
-import type { NextApiRequest, NextApiResponse } from "next";
-import { client } from "@/utils/database";
-import type { UserSchemaType } from "@/utils/types/users";
+import { getSupabase } from "@/utils/database";
 import { createMessage } from "@/utils/message";
 import { customAlphabet } from "nanoid";
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse,
-) {
+export default async function handler(req, res) {
     try {
         if (req.method !== "POST") {
             res.status(400).json({
@@ -27,36 +22,44 @@ export default async function handler(
             return;
         }
 
-        const collection = client.db().collection("users");
-        const user = await collection.findOne({ phone });
+        const supabase = getSupabase();
+        const { data: existingUser, error: fetchError } = await supabase
+            .from("users")
+            .select("id")
+            .eq("phone", phone)
+            .maybeSingle();
 
-        if (user) {
+        if (fetchError) {
+            throw fetchError;
+        }
+
+        if (existingUser) {
             res.status(403).json({
                 success: false,
                 message: "Phone number already taken.",
             });
             return;
         }
-        const newUser: UserSchemaType = {
-            name,
-            phone,
-            isVerified: false,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-        };
+
         const nanoid = customAlphabet("0987654321", 6);
         const otp = nanoid();
         createMessage(otp, "+91" + phone);
-        const result = await collection.insertOne(newUser);
-        const createdUser = await collection.findOneAndUpdate(
-            { phone },
-            { $set: { otp } },
-        );
 
-        if (!result.acknowledged) {
+        const now = new Date().toISOString();
+        const { error: insertError } = await supabase.from("users").insert({
+            name,
+            phone,
+            otp,
+            is_verified: false,
+            created_at: now,
+            updated_at: now,
+        });
+
+        if (insertError) {
             res.status(500).json({
                 success: false,
                 message: "Something went wrong.",
+                error: insertError.message,
             });
             return;
         }
@@ -66,6 +69,6 @@ export default async function handler(
             message: "User created successfully.",
         });
     } catch (error) {
-        res.status(400).json({ success: false, error });
+        res.status(400).json({ success: false, error: error.message || error });
     }
 }

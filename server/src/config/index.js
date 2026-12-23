@@ -2,16 +2,17 @@ require('dotenv').config();
 
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
 
-export default {
+module.exports = {
   /**
    * Port the app should run on
    */
-  port: parseInt(process.env.PORT) || 5050,
+  port: parseInt(process.env.PORT, 10) || 5050,
 
   /**
-   * Database the app should connect to
+   * Supabase URL and Key
    */
-  databaseURL: process.env.MONGODB_URI,
+  supabaseUrl: process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL,
+  supabaseKey: process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
 
   /**
    * The secret sauce to validate JWT

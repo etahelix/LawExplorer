@@ -1,18 +1,20 @@
-import { Router } from 'express';
-import { fetchResponse, generateResponse } from './ml-model';
-function delay(milliseconds: number): Promise<void> {
-  return new Promise<void>(resolve => {
+const { Router } = require('express');
+const { fetchResponse, generateResponse } = require('./ml-model');
+
+function delay(milliseconds) {
+  return new Promise(resolve => {
     setTimeout(() => {
       resolve();
     }, milliseconds);
   });
 }
-export default (): Router => {
+
+module.exports = () => {
   const app = Router();
 
   app.post('/generate', async (req, res) => {
     const authHeader = req.headers['authorization'];
-    const token = authHeader?.split(' ')[1];
+    const token = authHeader && authHeader.split(' ')[1];
     const body = req.body.msg;
 
     if (!token) {
@@ -23,7 +25,7 @@ export default (): Router => {
       return res.status(400).json({ message: 'No body provided' });
     }
     const { process_id } = await generateResponse(token, body);
-    delay(3000);
+    await delay(3000);
     const response = await fetchResponse(token, process_id);
     return res.json({ message: response });
   });

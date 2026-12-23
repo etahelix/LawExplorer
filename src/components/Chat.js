@@ -9,7 +9,7 @@ const Chat = () => {
     const [prompt, setPrompt] = useState({
         data: "",
     });
-    async function handleClick(event: any) {
+    async function handleClick(event) {
         try {
             event.preventDefault();
             const result = await promptOpenAI(prompt.data);
@@ -24,7 +24,7 @@ const Chat = () => {
             console.log(error);
         }
     }
-    const handleChange = (e: any) => {
+    const handleChange = (e) => {
         e.preventDefault();
         const { name, value } = e.target;
 

@@ -7,5 +7,3 @@ export const userSchema = z.object({
     createdAt: z.date().optional(),
     updatedAt: z.date().optional(),
 });
-
-export type UserSchemaType = z.infer<typeof userSchema>;

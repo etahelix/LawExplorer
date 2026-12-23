@@ -1,12 +1,7 @@
-import type { NextApiRequest, NextApiResponse } from "next";
-import * as argon from "argon2";
-import { client } from "@/utils/database";
+import { getSupabase } from "@/utils/database";
 import * as jwt from "jsonwebtoken";
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse,
-) {
+export default async function handler(req, res) {
     try {
         if (req.method !== "POST") {
             res.status(400).json({
@@ -26,15 +21,23 @@ export default async function handler(
             return;
         }
 
-        const collection = client.db().collection("users");
-        const user = await collection.findOne({ phone });
+        const supabase = getSupabase();
+        const { data: user, error: fetchError } = await supabase
+            .from("users")
+            .select("*")
+            .eq("phone", phone)
+            .maybeSingle();
+
+        if (fetchError) {
+            throw fetchError;
+        }
 
         if (!user) {
             res.status(403).json({ success: false, message: "User not found" });
             return;
         }
 
-        if (user.isVerified === false) {
+        if (user.is_verified === false) {
             res.status(403).json({
                 success: false,
                 message: "User not verified",
@@ -60,17 +63,13 @@ export default async function handler(
             },
         );
 
-        collection.updateOne(
-            {
-                phone,
-            },
-            {
-                $set: {
-                    otp: null,
-                    updatedAt: new Date(),
-                },
-            },
-        );
+        await supabase
+            .from("users")
+            .update({
+                otp: null,
+                updated_at: new Date().toISOString(),
+            })
+            .eq("phone", phone);
 
         res.status(200).json({
             success: true,
@@ -78,6 +77,6 @@ export default async function handler(
             token,
         });
     } catch (error) {
-        res.status(400).json({ success: false, error });
+        res.status(400).json({ success: false, error: error.message || error });
     }
 }

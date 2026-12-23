@@ -1,19 +1,23 @@
-import { client } from "@/utils/database";
-import { NextApiRequest, NextApiResponse } from "next";
+import { getSupabase } from "@/utils/database";
 import * as jwt from "jsonwebtoken";
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse,
-) {
+export default async function handler(req, res) {
     if (req.method == "POST") {
         try {
             const { phone } = req.query;
             const { otp } = req.body;
-            const collection = client.db().collection("users");
-            const validity: any = await collection.findOne({
-                phone,
-            });
+
+            const supabase = getSupabase();
+            const { data: validity, error: fetchError } = await supabase
+                .from("users")
+                .select("*")
+                .eq("phone", phone)
+                .maybeSingle();
+
+            if (fetchError) {
+                throw fetchError;
+            }
+
             if (!validity) {
                 return res.status(400).json({
                     success: false,
@@ -25,18 +29,16 @@ export default async function handler(
                     .status(400)
                     .json({ success: false, error: "Invalid OTP" });
             }
-            collection.updateOne(
-                {
-                    otp,
-                },
-                {
-                    $set: {
-                        updatedAt: new Date(),
-                        isVerified: true,
-                        otp: null,
-                    },
-                },
-            );
+
+            await supabase
+                .from("users")
+                .update({
+                    updated_at: new Date().toISOString(),
+                    is_verified: true,
+                    otp: null,
+                })
+                .eq("phone", phone);
+
             const token = jwt.sign(
                 {
                     phone: phone,
@@ -52,7 +54,7 @@ export default async function handler(
                 token,
             });
         } catch (error) {
-            res.status(400).json({ success: false, error });
+            res.status(400).json({ success: false, error: error.message || error });
         }
     }
 }

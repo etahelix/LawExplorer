@@ -1,15 +1,13 @@
-import bodyParser from 'body-parser';
-import cors from 'cors';
-import express from 'express';
-import helmet from 'helmet';
-import config from '../config';
-import routes from '../api';
+const bodyParser = require('body-parser');
+const cors = require('cors');
+const helmet = require('helmet');
+const config = require('../config');
+const routes = require('../api');
 
-export default ({ app }: { app: express.Application }): void => {
+module.exports = ({ app }) => {
   /**
    * Health Check endpoints
    */
-
   app.get('/healthcheck', (req, res) => {
     const healthcheck = {
       uptime: process.uptime(),
