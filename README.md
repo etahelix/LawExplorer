@@ -2,15 +2,34 @@
 LawExplorer
 </h1>
 
-<h1 align="center">
-WIP - Not Finished Yet
-</h1>
+<p align="center">
+Built by <strong>Eta Helix</strong>
+</p>
 
+## About
+LawExplorer is a personal law assistant web application developed by **Eta Helix**.
 
+## Getting Started
 
-## SIH 2023 Hackathon Submission from Team Innovation
-
-### Start Server
+### 1. Environment Setup
+Copy `.env.example` to `.env.local` and fill in your Supabase, OpenAI, Twilio, and JWT credentials:
 ```bash
-pnpm dev
+cp .env.example .env.local
+```
+
+### 2. Start Development Server
+```bash
+npm install
+npm run dev
+```
+
+### 3. Docker
+```bash
+docker build -t lawexplorer .
+docker run -p 3000:3000 lawexplorer
+```
+
+### 4. Expose Locally with ngrok
+```bash
+ngrok start --config=ngrok.yml lawexplorer
 ```
