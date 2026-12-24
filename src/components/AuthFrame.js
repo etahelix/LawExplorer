@@ -7,10 +7,11 @@ import parliamentImg from "../assets/images/goi_emblem_parliament_1798049163289.
 import supremeCourtImg from "../assets/images/goi_supreme_court_1798049165748.jpg";
 import { useLanguage } from "@/context/LanguageContext";
 import LanguageMenu from "@/components/LanguageMenu";
+import { ConstellationCanvas, DecodeText } from "@/components/ShaastraFX";
 
 const GoiPanel = ({ src, alt, eyebrow, title, caption, delayClass = "" }) => (
     <figure
-        className={`relative overflow-hidden rounded-2xl border border-purple-300/20 bg-gradient-to-br from-[#1b0d38] via-[#120726] to-[#080214] shadow-2xl min-h-[540px] h-full group ${delayClass}`}
+        className={`glow-border-card relative overflow-hidden rounded-2xl border border-purple-300/20 bg-gradient-to-br from-[#1b0d38] via-[#120726] to-[#080214] shadow-2xl min-h-[540px] h-full group ${delayClass}`}
     >
         <Image
             src={src}
@@ -58,14 +59,24 @@ const AuthFrame = ({ children }) => {
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(232,201,138,0.16),transparent_55%)]" />
             </div>
 
-            {/* MOBILE HEADER (< lg) — Clean Minimal Nav Bar over real photography */}
+            {/* Ambient Shaastra-inspired Aurora & Constellation Layer */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-[1]">
+                <div className="shaastra-aurora opacity-55" />
+                <div className="shaastra-grid opacity-30" />
+                <ConstellationCanvas
+                    density="light"
+                    className="absolute inset-0 w-full h-full opacity-70"
+                />
+            </div>
+
+            {/* MOBILE HEADER (< lg) — Apple Liquid Glass Top Bar */}
             <header className="relative z-20 lg:hidden flex items-center justify-between gap-2 px-4 pt-[calc(0.85rem+env(safe-area-inset-top))] pb-2">
                 <Link
                     href="/"
                     aria-label="Back to home"
-                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl border border-white/20 bg-[#0b0518]/65 backdrop-blur-md text-white text-xs font-semibold active:scale-95 transition shrink-0"
+                    className="apple-glass-pill inline-flex items-center gap-1 h-9 px-3 rounded-full text-white text-[13px] font-semibold active:scale-95 transition shrink-0"
                 >
-                    <ArrowLeft className="w-4 h-4 text-[#E8C98A]" />
+                    <ArrowLeft className="w-4 h-4 text-[#F4DDA8]" />
                     <span>Home</span>
                 </Link>
                 <LanguageMenu compact />
@@ -104,45 +115,38 @@ const AuthFrame = ({ children }) => {
 
             {/* MAIN CONTENT */}
             <main className="relative z-10 flex-1 flex flex-col justify-center lg:items-center lg:px-10 lg:pb-8 lg:pt-2">
-                {/* Mobile Centered One-Screen Glass Auth Canvas over Supreme Court Photo */}
+                {/* Mobile Centered One-Screen Apple Glass Auth Canvas */}
                 <div className="lg:hidden w-full max-w-md mx-auto px-4 pt-2 pb-[calc(1.75rem+env(safe-area-inset-bottom))] flex flex-col items-center">
                     <div className="flex flex-col items-center text-center mb-4">
-                        <div className="w-12 h-12 rounded-2xl border border-[#E8C98A]/45 bg-[#0b0518]/75 backdrop-blur-md flex items-center justify-center shadow-[0_8px_28px_rgba(0,0,0,0.5)] mb-2.5">
+                        <div className="apple-glass w-14 h-14 rounded-[18px] flex items-center justify-center mb-2.5">
                             <Image
                                 src={logo}
                                 alt="lawExplorer logo"
-                                className="h-7 w-7"
+                                className="h-8 w-8"
                             />
                         </div>
-                        <div className="brand-title-fancy text-2xl">
+                        <div className="brand-title-fancy text-[22px] tracking-[0.08em]">
                             {t.brand}
                         </div>
-                        <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E8C98A]/90 mt-1">
-                            Supreme Court · Sansad Bhavan
+                        <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F4DDA8]/85 mt-1">
+                            <DecodeText text="Supreme Court · Sansad Bhavan" />
                         </div>
                     </div>
 
-                    <div className="w-full rounded-[26px] border border-white/15 bg-[#0b0618]/82 backdrop-blur-2xl p-5 shadow-[0_24px_64px_rgba(0,0,0,0.72)]">
+                    <div className="apple-glass w-full rounded-[30px] p-5 animate-fade-up">
                         {children}
                     </div>
 
-                    {/* Quiet Legal Icon Links */}
-                    <div className="mt-4 flex items-center justify-center gap-3 text-white/65">
-                        <Link
-                            href="/terms"
-                            aria-label={t.termsOfUse}
-                            title={t.termsOfUse}
-                            className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-white/15 bg-[#0b0518]/60 backdrop-blur-md active:bg-white/10 hover:text-[#E8C98A] transition"
-                        >
-                            <FileText className="w-4 h-4" />
+                    {/* Quiet Legal Inline Links */}
+                    <div className="mt-4 flex items-center justify-center gap-4 text-[11px] font-medium text-white/55">
+                        <Link href="/terms" className="hover:text-white/90 transition">
+                            {t.termsOfUse}
                         </Link>
-                        <Link
-                            href="/privacy-policy"
-                            aria-label={t.privacyPolicy}
-                            title={t.privacyPolicy}
-                            className="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-white/15 bg-[#0b0518]/60 backdrop-blur-md active:bg-white/10 hover:text-[#E8C98A] transition"
-                        >
-                            <ShieldCheck className="w-4 h-4" />
+                        <span aria-hidden="true" className="text-white/25">
+                            ·
+                        </span>
+                        <Link href="/privacy-policy" className="hover:text-white/90 transition">
+                            {t.privacyPolicy}
                         </Link>
                     </div>
                 </div>

@@ -31,6 +31,12 @@ import constitutionImg from "../assets/images/goi_constitution_book_179804985831
 import justiceScalesImg from "../assets/images/goi_justice_scales_1798049858480.jpg";
 import LanguageMenu from "@/components/LanguageMenu";
 import MobilePublicNav from "@/components/MobileNav";
+import {
+    ConstellationCanvas,
+    DecodeText,
+    ScrollReveal,
+    TiltSpotlightCard,
+} from "@/components/ShaastraFX";
 import { useLanguage } from "@/context/LanguageContext";
 import {
     INDIA_REGIONS,
@@ -290,26 +296,26 @@ export default function BeautyOfIndiaPage() {
             </Head>
 
             {/* Clean Top Bar */}
-            <header className="sticky top-0 z-30 w-full border-b border-white/10 bg-slate-950/92 backdrop-blur-md">
-                <div className="max-w-7xl mx-auto px-3 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
+            <header className="sticky top-0 z-30 w-full border-b border-white/[0.08] bg-[#070410]/74 backdrop-blur-2xl">
+                <div className="max-w-7xl mx-auto px-3.5 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
                         <Link
                             href="/"
                             aria-label="Back to Home"
-                            className="lg:hidden inline-flex items-center justify-center w-10 h-10 -ml-1 rounded-xl text-purple-100 active:bg-white/10 shrink-0"
+                            className="lg:hidden apple-glass-pill inline-flex items-center justify-center w-9 h-9 rounded-full text-white active:scale-95 transition shrink-0"
                         >
-                            <ArrowLeft className="w-5 h-5" />
+                            <ArrowLeft className="w-4 h-4 text-[#F4DDA8]" />
                         </Link>
                         <Link
                             href="/"
-                            className="flex items-center gap-2 sm:gap-2.5 shrink-0 whitespace-nowrap"
+                            className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink whitespace-nowrap"
                         >
                             <Image
                                 src={logo}
                                 alt="LawExplorer logo"
-                                className="h-7 w-7 sm:h-9 sm:w-9 shrink-0"
+                                className="h-6 w-6 sm:h-9 sm:w-9 shrink-0"
                             />
-                            <span className="font-display font-bold text-base sm:text-xl tracking-wide bg-gradient-to-r from-amber-200 via-white to-purple-200 bg-clip-text text-transparent">
+                            <span className="brand-title-fancy text-[14px] min-[390px]:text-[16px] sm:text-xl tracking-[0.06em] sm:tracking-[0.1em] truncate">
                                 {t.brand}
                             </span>
                         </Link>
@@ -355,14 +361,21 @@ export default function BeautyOfIndiaPage() {
                     aria-hidden="true"
                     className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-slate-950/35"
                 />
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                    <div className="shaastra-aurora opacity-45" />
+                    <ConstellationCanvas
+                        density="light"
+                        className="absolute inset-0 w-full h-full opacity-75"
+                    />
+                </div>
 
-                <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-8 pb-10 sm:pb-14">
+                <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-8 pb-10 sm:pb-14 animate-fade-up">
                     <Link
                         href="/"
                         className="inline-flex items-center gap-1.5 text-xs text-amber-200/90 hover:text-amber-100 mb-3 transition"
                     >
                         <ArrowLeft className="w-3.5 h-3.5" />
-                        Back to Home
+                        <DecodeText text="Back to Home" />
                     </Link>
 
                     <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-[1.08] max-w-3xl text-balance">
@@ -435,12 +448,19 @@ export default function BeautyOfIndiaPage() {
                     </div>
 
                     <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-10">
-                        {visibleItems.map((item) => (
-                            <article key={item.id} className="flex flex-col group">
-                                <button
+                        {visibleItems.map((item, idx) => (
+                            <ScrollReveal
+                                as="article"
+                                key={item.id}
+                                delayMs={(idx % 3) * 70}
+                                className="flex flex-col group"
+                            >
+                                <TiltSpotlightCard
+                                    as="button"
                                     type="button"
+                                    maxTilt={4}
                                     onClick={() => setSelectedPhoto(item)}
-                                    className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-[#120726] border border-white/10 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                                    className="glow-border-card relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-[#120726] border border-white/10 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                                 >
                                     <Image
                                         src={item.src}
@@ -460,7 +480,7 @@ export default function BeautyOfIndiaPage() {
                                     >
                                         <Maximize2 className="w-3.5 h-3.5" />
                                     </span>
-                                </button>
+                                </TiltSpotlightCard>
 
                                 <div className="mt-4 flex flex-col gap-1.5 flex-1">
                                     <div className="flex items-center gap-2 text-xs text-amber-200/90 tabular-nums">
@@ -481,7 +501,7 @@ export default function BeautyOfIndiaPage() {
                                         {item.lawTie}
                                     </div>
                                 </div>
-                            </article>
+                            </ScrollReveal>
                         ))}
                     </div>
                 </section>
@@ -539,9 +559,11 @@ export default function BeautyOfIndiaPage() {
 
                     <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                         {filteredStates.map((entry) => (
-                            <article
+                            <TiltSpotlightCard
+                                as="article"
                                 key={entry.name}
-                                className="rounded-2xl border border-white/10 bg-[#100622] p-5 flex flex-col gap-2.5 hover:border-amber-200/30 transition-colors"
+                                maxTilt={3.5}
+                                className="glow-border-card rounded-2xl border border-white/10 bg-[#100622] p-5 flex flex-col gap-2.5 hover:border-amber-200/30 transition-colors"
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
@@ -586,7 +608,7 @@ export default function BeautyOfIndiaPage() {
                                         {entry.cuisine}
                                     </p>
                                 </div>
-                            </article>
+                            </TiltSpotlightCard>
                         ))}
                     </div>
 

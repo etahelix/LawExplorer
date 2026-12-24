@@ -24,6 +24,11 @@ import { useLanguage } from "@/context/LanguageContext";
 import { getClientSession } from "@/utils/auth";
 import LanguageMenu from "@/components/LanguageMenu";
 import MobilePublicNav from "@/components/MobileNav";
+import {
+    ConstellationCanvas,
+    DecodeText,
+    KineticMarquee,
+} from "@/components/ShaastraFX";
 
 const FONT_CLASS_BY_LANG = {
     en: "font-editorial",
@@ -79,6 +84,17 @@ const HELPLINES = [
     { label: "Women", number: "181", note: "Safety & Distress Support" },
     { label: "Child", number: "1098", note: "Child Protection Helpline" },
     { label: "Consumer", number: "1915", note: "National Consumer Disputes" },
+];
+
+const MARQUEE_ITEMS = [
+    "Constitution of India",
+    "BNS 2023",
+    "BNSS 2023",
+    "BSA 2023",
+    "Fundamental Rights",
+    "Article 21 · Liberty",
+    "Cyber Helpline 1930",
+    "Emergency 112",
 ];
 
 const LandingA = () => {
@@ -164,21 +180,27 @@ const LandingA = () => {
                 aria-hidden="true"
                 className="pointer-events-none lg:hidden absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#05020C] via-[#05020C]/88 to-transparent"
             />
+            {/* Shaastra-inspired atmospheric motion layers */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-[1]">
+                <div className="shaastra-aurora opacity-60" />
+                <div className="shaastra-grid opacity-55" />
+                <ConstellationCanvas className="absolute inset-0 w-full h-full opacity-80" />
+            </div>
 
-            {/* Minimal Top Bar */}
-            <header className="relative z-20 w-full max-w-7xl mx-auto flex items-center justify-between gap-2.5 px-4 sm:px-8 h-16 lg:h-auto lg:py-5 shrink-0">
-                <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+            {/* Minimal Top Bar — Zero overflow down to 320px */}
+            <header className="relative z-20 w-full max-w-7xl mx-auto flex items-center justify-between gap-2 px-4 sm:px-8 h-16 lg:h-auto lg:py-5 shrink-0">
+                <Link href="/" className="flex items-center gap-2 min-w-0 shrink group">
                     <Image
                         src={logo}
                         alt="LawExplorer Scales of Justice logo"
-                        className="h-8 w-8 sm:h-10 sm:w-10 transition-transform duration-300 group-hover:scale-105"
+                        className="h-7 w-7 sm:h-10 sm:w-10 shrink-0 transition-transform duration-300 group-hover:scale-105"
                     />
-                    <span className="brand-title-fancy text-lg sm:text-2xl whitespace-nowrap">
+                    <span className="brand-title-fancy text-[15px] min-[390px]:text-[17px] sm:text-2xl tracking-[0.06em] sm:tracking-[0.1em] truncate">
                         {t.brand}
                     </span>
                 </Link>
 
-                <div className="flex items-center gap-2 sm:gap-6 shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-5 shrink-0">
                     <Link
                         href="/india"
                         className="hidden lg:inline-block text-sm font-medium text-purple-100/90 hover:text-amber-200 hover:underline transition whitespace-nowrap"
@@ -188,45 +210,30 @@ const LandingA = () => {
                     <button
                         type="button"
                         onClick={() => setHelplinesOpen(true)}
-                        aria-label="Open emergency helplines"
-                        className="lg:hidden inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl border border-[#E8C98A]/35 bg-[#0e071d]/82 backdrop-blur-md text-[#E8C98A] text-xs font-semibold tabular-nums active:scale-95 transition cursor-pointer"
+                        aria-label="Open emergency helplines 112"
+                        className="lg:hidden apple-glass-pill inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-full text-[#F4DDA8] text-[11px] font-semibold tabular-nums active:scale-95 transition cursor-pointer shrink-0"
                     >
-                        <PhoneCall className="w-3.5 h-3.5" />
+                        <PhoneCall className="w-3.5 h-3.5 shrink-0" />
                         <span>112</span>
                     </button>
                     <LanguageMenu compact />
                 </div>
             </header>
 
-            {/* Mobile Editorial Hero (< lg) — Clean Full-Bleed Showcase + Bottom Action Stack */}
-            <main className="lg:hidden relative z-10 flex-1 flex flex-col justify-end px-5 pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-10">
-                {/* Progress Bars */}
-                <div className="flex items-center gap-1.5 mb-5" aria-label="Slide progress">
-                    {HERO_SLIDES.map((s, idx) => (
-                        <button
-                            key={s.caption}
-                            type="button"
-                            aria-label={`View ${s.caption}`}
-                            onClick={() => setActiveSlide(idx)}
-                            className={`h-[3px] flex-1 rounded-full transition-all duration-300 cursor-pointer ${
-                                idx === activeSlide
-                                    ? "bg-[#E8C98A]"
-                                    : idx < activeSlide
-                                      ? "bg-[#E8C98A]/45"
-                                      : "bg-white/20"
-                            }`}
-                        />
-                    ))}
-                </div>
-
-                {/* Location Row + Swipe Arrow Controls */}
-                <div className="flex items-center justify-between gap-3 mb-3">
+            {/* Mobile Apple-Inspired Editorial Hero (< lg) */}
+            <main className="lg:hidden relative z-10 flex-1 flex flex-col justify-end px-5 pb-[calc(5.85rem+env(safe-area-inset-bottom))] pt-8">
+                {/* Location Caption + Frosted Circular Controls */}
+                <div className="flex items-center justify-between gap-3 mb-2.5">
                     <Link
                         href="/india"
-                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E8C98A] hover:underline truncate"
+                        className="apple-glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.15em] text-[#F4DDA8] max-w-[72%]"
                     >
-                        <span className="inline-block w-4 h-px bg-[#E8C98A] shrink-0" />
-                        <span className="truncate">{currentSlide.caption}</span>
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E8C98A] shrink-0" />
+                        <DecodeText
+                            text={currentSlide.caption}
+                            triggerKey={activeSlide}
+                            className="truncate"
+                        />
                     </Link>
 
                     <div className="flex items-center gap-1.5 shrink-0">
@@ -234,7 +241,7 @@ const LandingA = () => {
                             type="button"
                             onClick={prevSlide}
                             aria-label="Previous photo"
-                            className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 bg-[#0e071d]/70 text-white/85 active:scale-95 transition cursor-pointer"
+                            className="apple-glass-pill inline-flex items-center justify-center w-8 h-8 rounded-full text-white/90 active:scale-90 transition cursor-pointer"
                         >
                             <ChevronLeft className="w-4 h-4" />
                         </button>
@@ -242,7 +249,7 @@ const LandingA = () => {
                             type="button"
                             onClick={nextSlide}
                             aria-label="Next photo"
-                            className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 bg-[#0e071d]/70 text-white/85 active:scale-95 transition cursor-pointer"
+                            className="apple-glass-pill inline-flex items-center justify-center w-8 h-8 rounded-full text-white/90 active:scale-90 transition cursor-pointer"
                         >
                             <ChevronRight className="w-4 h-4" />
                         </button>
@@ -250,21 +257,21 @@ const LandingA = () => {
                 </div>
 
                 {/* Editorial Headline */}
-                <div className="mb-5">
+                <div className="mb-3.5">
                     <h1
-                        className={`${heroFontClass} font-bold text-white tracking-tight text-balance ${
+                        className={`${heroFontClass} font-bold text-white tracking-[-0.02em] text-balance drop-shadow-[0_2px_18px_rgba(0,0,0,0.45)] ${
                             isLatin
-                                ? "text-[2.15rem] leading-[1.08]"
-                                : "text-2xl leading-[1.4]"
+                                ? "text-[2.1rem] leading-[1.06]"
+                                : "text-2xl leading-[1.38]"
                         }`}
                     >
                         {t.tellMeAbout}
                     </h1>
                     <div
-                        className={`${heroFontClass} font-bold text-[#E8C98A] mt-1 ${
+                        className={`${heroFontClass} font-bold text-[#F4DDA8] mt-1 tracking-[-0.015em] drop-shadow-[0_2px_14px_rgba(0,0,0,0.4)] ${
                             isLatin
-                                ? "text-[1.75rem] leading-[1.18] min-h-[2.45em]"
-                                : "text-xl leading-[1.5] min-h-[2.7em]"
+                                ? "text-[1.72rem] leading-[1.16] min-h-[2.35em]"
+                                : "text-xl leading-[1.48] min-h-[2.6em]"
                         }`}
                     >
                         <Typewriter
@@ -280,43 +287,54 @@ const LandingA = () => {
                     </div>
                 </div>
 
-                {/* Crisp 2-Button Action Stack */}
+                {/* Subtle Apple-style Page Indicator Dots */}
+                <div className="flex items-center gap-1.5 mb-5" aria-label="Slide progress">
+                    {HERO_SLIDES.map((s, idx) => (
+                        <button
+                            key={s.caption}
+                            type="button"
+                            aria-label={`View ${s.caption}`}
+                            onClick={() => setActiveSlide(idx)}
+                            className={`h-[5px] rounded-full transition-all duration-300 cursor-pointer ${
+                                idx === activeSlide
+                                    ? "w-6 bg-[#F4DDA8]"
+                                    : "w-[5px] bg-white/35"
+                            }`}
+                        />
+                    ))}
+                </div>
+
+                {/* Clean Apple Capsule Action Stack */}
                 <div className="flex flex-col gap-2.5">
                     <Link href={primaryTarget} className="block">
                         <button
                             type="button"
-                            className="btn-shimmer w-full min-h-[54px] inline-flex items-center justify-between bg-[#E8C98A] active:scale-[0.985] text-[#0b0614] text-[15px] font-bold px-5 rounded-2xl shadow-[0_10px_28px_rgba(232,201,138,0.22)] transition cursor-pointer"
+                            className="btn-shimmer apple-cta-gold w-full h-[54px] inline-flex items-center justify-between active:scale-[0.98] text-[#110b19] text-[15px] font-bold tracking-[-0.01em] pl-6 pr-2 rounded-full transition cursor-pointer"
                         >
                             <span>Ask the Law Book</span>
-                            <span className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#0b0614]/12">
-                                <ArrowRight className="w-4 h-4" />
+                            <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#110b19]/12">
+                                <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
                             </span>
                         </button>
                     </Link>
 
-                    <div className="grid grid-cols-[1fr_auto_auto] gap-2">
-                        <Link
-                            href="/india"
-                            className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-[#100920]/82 backdrop-blur-xl text-white/90 text-sm font-semibold active:scale-[0.985] transition"
-                        >
-                            <Compass className="w-4 h-4 text-[#E8C98A]" />
-                            <span>Explore India</span>
+                    <Link
+                        href="/india"
+                        className="apple-glass-pill w-full h-[48px] inline-flex items-center justify-center gap-2 rounded-full text-white text-[14px] font-semibold tracking-[-0.01em] active:scale-[0.98] transition"
+                    >
+                        <Compass className="w-4 h-4 text-[#F4DDA8]" />
+                        <span>Explore India</span>
+                    </Link>
+
+                    <div className="flex items-center justify-center gap-4 pt-1 text-[11px] font-medium text-white/55">
+                        <Link href="/terms" className="hover:text-white/90 transition">
+                            {t.termsOfUse}
                         </Link>
-                        <Link
-                            href="/terms"
-                            aria-label={t.termsOfUse}
-                            title={t.termsOfUse}
-                            className="inline-flex items-center justify-center w-[48px] h-[48px] rounded-2xl border border-white/12 bg-[#100920]/70 text-white/75 active:bg-white/10 transition"
-                        >
-                            <FileText className="w-4 h-4" />
-                        </Link>
-                        <Link
-                            href="/privacy-policy"
-                            aria-label={t.privacyPolicy}
-                            title={t.privacyPolicy}
-                            className="inline-flex items-center justify-center w-[48px] h-[48px] rounded-2xl border border-white/12 bg-[#100920]/70 text-white/75 active:bg-white/10 transition"
-                        >
-                            <ShieldCheck className="w-4 h-4" />
+                        <span aria-hidden="true" className="text-white/25">
+                            ·
+                        </span>
+                        <Link href="/privacy-policy" className="hover:text-white/90 transition">
+                            {t.privacyPolicy}
                         </Link>
                     </div>
                 </div>
@@ -354,11 +372,11 @@ const LandingA = () => {
                     </div>
                 </div>
 
-                <div className="mt-8 flex justify-center">
+                <div className="mt-8 flex justify-center animate-fade-up-delay-1">
                     <Link href={primaryTarget}>
                         <button
                             type="button"
-                            className="btn-shimmer inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-purple-700 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-500 text-base text-white font-bold min-h-[52px] py-3.5 px-10 rounded-xl shadow-2xl transition whitespace-nowrap cursor-pointer"
+                            className="btn-shimmer btn-energy-pulse inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-purple-700 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-500 text-base text-white font-bold min-h-[52px] py-3.5 px-10 rounded-xl shadow-2xl transition whitespace-nowrap cursor-pointer"
                         >
                             <span>{t.searchLawsCta}</span>
                             <ArrowRight className="w-4 h-4 shrink-0" />
@@ -370,9 +388,14 @@ const LandingA = () => {
                     href="/india"
                     className="mt-4 text-xs text-amber-200/90 hover:text-amber-100 hover:underline tracking-wide transition"
                 >
-                    {currentSlide.caption}
+                    <DecodeText text={currentSlide.caption} triggerKey={activeSlide} />
                 </Link>
             </main>
+
+            {/* Subtle Kinetic Editorial Ticker (Desktop) */}
+            <div className="hidden lg:block relative z-10 w-full shrink-0">
+                <KineticMarquee items={MARQUEE_ITEMS} />
+            </div>
 
             {/* Desktop Footer (lg+) */}
             <footer className="hidden lg:flex relative z-10 w-full px-8 py-4 border-t border-white/15 bg-slate-950/75 backdrop-blur-md items-center justify-between gap-4 text-xs text-purple-100/90 shrink-0">
@@ -415,50 +438,50 @@ const LandingA = () => {
                 </div>
             </footer>
 
-            {/* Mobile Emergency Helplines Bottom Sheet */}
+            {/* Mobile Apple Liquid Glass Helplines Sheet */}
             {helplinesOpen && (
                 <div
-                    className="lg:hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end"
+                    className="lg:hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end"
                     role="dialog"
                     aria-modal="true"
                     aria-label="India Emergency Helplines"
                     onClick={() => setHelplinesOpen(false)}
                 >
                     <div
-                        className="animate-sheet-up w-full rounded-t-[28px] bg-[#0e071d] border-t border-white/15 px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl"
+                        className="animate-sheet-up apple-glass-sheet w-full rounded-t-[32px] px-5 pt-2.5 pb-[calc(1.75rem+env(safe-area-inset-bottom))]"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4" aria-hidden="true" />
-                        <div className="flex items-center justify-between mb-3">
-                            <h2 className="font-editorial text-xl font-bold text-white">
+                        <div className="w-9 h-[5px] rounded-full bg-white/30 mx-auto mb-4" aria-hidden="true" />
+                        <div className="flex items-center justify-between mb-3 px-1">
+                            <h2 className="text-[19px] font-bold tracking-[-0.02em] text-white">
                                 India Helplines
                             </h2>
                             <button
                                 type="button"
                                 onClick={() => setHelplinesOpen(false)}
                                 aria-label="Close helplines"
-                                className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/5 text-white/80 cursor-pointer"
+                                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.12] text-white/85 active:scale-95 transition cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
-                        <div className="divide-y divide-white/10">
+                        <div className="rounded-[22px] bg-white/[0.06] divide-y divide-white/[0.08] overflow-hidden">
                             {HELPLINES.map((h) => (
                                 <a
                                     key={h.number}
                                     href={`tel:${h.number}`}
-                                    className="flex items-center justify-between gap-4 py-3.5 active:bg-white/5 rounded-xl px-2 transition"
+                                    className="flex items-center justify-between gap-4 py-3.5 px-4 active:bg-white/[0.08] transition"
                                 >
                                     <div>
-                                        <div className="text-sm font-semibold text-white">
+                                        <div className="text-[15px] font-semibold text-white">
                                             {h.label} Helpline
                                         </div>
-                                        <div className="text-xs text-white/60">
+                                        <div className="text-[12px] text-white/55">
                                             {h.note}
                                         </div>
                                     </div>
-                                    <span className="text-base font-bold text-[#E8C98A] tabular-nums">
+                                    <span className="text-[16px] font-bold text-[#F4DDA8] tabular-nums">
                                         {h.number}
                                     </span>
                                 </a>

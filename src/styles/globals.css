@@ -26,16 +26,17 @@ body {
   background: linear-gradient(
     115deg,
     #fff8e6 0%,
-    #f1d48f 28%,
-    #ffffff 50%,
-    #e2bc6b 74%,
+    #f1d48f 26%,
+    #ffffff 48%,
+    #e2bc6b 72%,
     #fff5db 100%
   );
-  background-size: 220% auto;
+  background-size: 240% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 1px 10px rgba(232, 201, 138, 0.24));
+  filter: drop-shadow(0 1px 10px rgba(232, 201, 138, 0.28));
+  animation: foilShimmer 7.5s linear infinite;
 }
 
 html[lang="hi"] body {
@@ -75,6 +76,15 @@ html[lang="bn"] body {
   }
 }
 
+@keyframes foilShimmer {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -40% center;
+  }
+}
+
 @keyframes floatSlow {
   0%, 100% {
     transform: translateY(0px);
@@ -95,6 +105,17 @@ html[lang="bn"] body {
   }
 }
 
+@keyframes pageEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.994);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @keyframes orbPulse {
   0%, 100% {
     transform: scale(1);
@@ -106,12 +127,84 @@ html[lang="bn"] body {
   }
 }
 
+@keyframes auroraDrift {
+  0% {
+    transform: translate3d(-6%, -3%, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(6%, 4%, 0) rotate(8deg) scale(1.08);
+  }
+  100% {
+    transform: translate3d(-6%, -3%, 0) rotate(0deg) scale(1);
+  }
+}
+
 @keyframes sheenSweep {
   0% {
     transform: translateX(-120%) skewX(-18deg);
   }
   100% {
     transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes scanlineSweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes ringPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(232, 201, 138, 0.28), 0 10px 30px rgba(130, 51, 168, 0.24);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(232, 201, 138, 0), 0 14px 36px rgba(232, 201, 138, 0.28);
+  }
+}
+
+@keyframes gridDrift {
+  0% {
+    background-position: 0px 0px;
+  }
+  100% {
+    background-position: 48px 48px;
+  }
+}
+
+@keyframes sheetSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes subtleSettle {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.2em;
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: normal;
+    filter: blur(0);
   }
 }
 
@@ -145,9 +238,60 @@ html[lang="bn"] body {
   animation: orbPulse 9s ease-in-out infinite;
 }
 
+.animate-subtle-settle {
+  animation: subtleSettle 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.page-enter {
+  animation: pageEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Shaastra-inspired drifting obsidian / gold / violet aurora bands */
+.shaastra-aurora {
+  position: absolute;
+  inset: -18%;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 34% at 22% 24%, rgba(130, 51, 168, 0.26) 0%, transparent 72%),
+    radial-gradient(34% 32% at 78% 18%, rgba(232, 201, 138, 0.16) 0%, transparent 70%),
+    radial-gradient(40% 34% at 62% 82%, rgba(99, 34, 130, 0.22) 0%, transparent 74%);
+  filter: blur(52px);
+  opacity: 0.9;
+  animation: auroraDrift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Subtle architectural blueprint grid fading softly at edges */
+.shaastra-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(232, 201, 138, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(232, 201, 138, 0.065) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse at center, black 35%, transparent 82%);
+  mask-image: radial-gradient(ellipse at center, black 35%, transparent 82%);
+  animation: gridDrift 22s linear infinite;
+}
+
+/* Kinetic scrolling editorial marquee ribbon */
+.shaastra-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
+  will-change: transform;
+}
+
+.shaastra-marquee:hover .shaastra-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Button energy shimmer + subtle pulsing aura */
 .btn-shimmer {
   position: relative;
   overflow: hidden;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
 }
 
 .btn-shimmer::after {
@@ -155,7 +299,7 @@ html[lang="bn"] body {
   position: absolute;
   inset: 0;
   width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
   transform: translateX(-120%) skewX(-18deg);
   pointer-events: none;
 }
@@ -164,7 +308,153 @@ html[lang="bn"] body {
   animation: sheenSweep 0.85s ease forwards;
 }
 
+.btn-energy-pulse {
+  animation: ringPulse 3.6s ease-in-out infinite;
+}
+
+/* Sweeping metallic gold/violet border edge on hover */
+.glow-border-card {
+  position: relative;
+  transition: border-color 0.3s ease, box-shadow 0.35s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glow-border-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    130deg,
+    rgba(232, 201, 138, 0.52),
+    rgba(130, 51, 168, 0.14) 45%,
+    rgba(232, 201, 138, 0.42)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.glow-border-card:hover::before {
+  opacity: 0.95;
+}
+
+.glow-border-card:hover {
+  box-shadow: 0 12px 38px rgba(10, 4, 24, 0.55), 0 0 24px rgba(232, 201, 138, 0.12);
+}
+
+/* Cursor-tracking radial spotlight + 3D perspective tilt card */
+.tilt-spotlight-card {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.32s ease;
+  will-change: transform;
+}
+
+.tilt-spotlight-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(232, 201, 138, 0.15),
+    rgba(130, 51, 168, 0.08) 42%,
+    transparent 74%
+  );
+  opacity: var(--spotlight-opacity, 0);
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+  z-index: 2;
+}
+
+/* Sleek Shaastra-style decryption / scanline progress bar */
+.shaastra-loader-track {
+  position: relative;
+  overflow: hidden;
+  height: 2px;
+  border-radius: 9999px;
+  background: rgba(232, 201, 138, 0.14);
+}
+
+.shaastra-loader-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 48%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, #e8c98a, #c084fc, transparent);
+  animation: scanlineSweep 1.35s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* Scroll-triggered entrance reveal */
+.reveal-on-scroll {
+  opacity: 0;
+  transform: translateY(22px) scale(0.985);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-on-scroll.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Apple-inspired Liquid Glass surfaces for mobile iOS-style UI */
+.apple-glass {
+  background: rgba(20, 16, 30, 0.68);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+    inset 0 -0.5px 0 0 rgba(255, 255, 255, 0.05),
+    0 18px 48px rgba(0, 0, 0, 0.55);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+}
+
+.apple-glass-pill {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
+    0 8px 24px rgba(0, 0, 0, 0.28);
+  border: 0.5px solid rgba(255, 255, 255, 0.16);
+}
+
+.apple-glass-sheet {
+  background: rgba(18, 15, 26, 0.86);
+  backdrop-filter: blur(40px) saturate(190%);
+  -webkit-backdrop-filter: blur(40px) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    0 -12px 48px rgba(0, 0, 0, 0.62);
+  border-top: 0.5px solid rgba(255, 255, 255, 0.16);
+}
+
+.apple-cta-gold {
+  background: linear-gradient(180deg, #f5dca4 0%, #e4c078 100%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.62),
+    0 12px 32px rgba(232, 201, 138, 0.26);
+}
+
+.apple-segmented {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  box-shadow: inset 0 0.5px 0 0 rgba(255, 255, 255, 0.1);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .brand-title-fancy,
   .animate-gradient-bg,
   .animate-float-slow,
   .animate-fade-up,
@@ -172,8 +462,31 @@ html[lang="bn"] body {
   .animate-fade-up-delay-2,
   .animate-fade-up-delay-3,
   .animate-orb-pulse,
-  .btn-shimmer:hover::after {
+  .animate-subtle-settle,
+  .page-enter,
+  .shaastra-aurora,
+  .shaastra-grid,
+  .shaastra-marquee-track,
+  .shaastra-loader-bar,
+  .btn-energy-pulse,
+  .btn-shimmer:hover::after,
+  .animate-sheet-up {
     animation: none !important;
+  }
+
+  .reveal-on-scroll {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .tilt-spotlight-card {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .tilt-spotlight-card::after {
+    display: none !important;
   }
 }
 
@@ -193,30 +506,10 @@ html[lang="bn"] body {
   -webkit-overflow-scrolling: touch;
 }
 
-@keyframes sheetSlideUp {
-  0% {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-sheet-up {
-  animation: sheetSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-sheet-up {
-    animation: none !important;
-  }
-}
-
 html,
 body {
   overscroll-behavior-y: none;
   -webkit-tap-highlight-color: transparent;
 }
+
 

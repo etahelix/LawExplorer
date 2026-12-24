@@ -18,8 +18,7 @@ export function openAppHelperSheet() {
 }
 
 /**
- * Floating rounded pill dock for mobile viewports (< lg) on public pages.
- * Obsidian frosted glass surface with champagne-gold active indicator.
+ * Floating Apple Liquid Glass capsule tab bar for mobile public pages (< lg).
  */
 export default function MobilePublicNav({ active = "home" }) {
     const router = useRouter();
@@ -48,34 +47,28 @@ export default function MobilePublicNav({ active = "home" }) {
     return (
         <nav
             aria-label="Mobile navigation"
-            className="lg:hidden fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.55rem+env(safe-area-inset-bottom))] pointer-events-none print:hidden"
+            className="lg:hidden fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pointer-events-none print:hidden"
         >
-            <div className="pointer-events-auto max-w-md mx-auto grid grid-cols-4 h-[62px] px-1.5 rounded-2xl border border-white/15 bg-[#0e071d]/92 backdrop-blur-2xl shadow-[0_12px_40px_rgba(0,0,0,0.72)]">
+            <div className="pointer-events-auto apple-glass max-w-[380px] mx-auto grid grid-cols-4 h-[62px] p-1.5 rounded-full">
                 {items.map((item) => {
                     const Icon = item.icon;
                     const isActive =
                         item.id === resolved ||
                         (item.id === "search" && resolved === "chat");
 
-                    const className = `relative flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl transition-all cursor-pointer ${
+                    const className = `relative flex flex-col items-center justify-center gap-0.5 rounded-full transition-all duration-200 cursor-pointer active:scale-95 ${
                         isActive
-                            ? "text-[#E8C98A]"
-                            : "text-white/55 active:text-white active:bg-white/[0.06]"
+                            ? "bg-white/[0.14] text-[#F4DDA8] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                            : "text-white/60 active:text-white"
                     }`;
 
                     const inner = (
                         <>
-                            {isActive && (
-                                <span
-                                    aria-hidden="true"
-                                    className="absolute top-1.5 w-5 h-[2.5px] rounded-full bg-[#E8C98A]"
-                                />
-                            )}
                             <Icon
-                                className="w-[19px] h-[19px] mt-0.5"
-                                strokeWidth={isActive ? 2.3 : 1.75}
+                                className="w-[19px] h-[19px]"
+                                strokeWidth={isActive ? 2.25 : 1.7}
                             />
-                            <span className="text-[10.5px] font-semibold leading-none tracking-[0.01em]">
+                            <span className="text-[10px] font-semibold leading-none tracking-[-0.01em]">
                                 {item.label}
                             </span>
                         </>
@@ -111,7 +104,7 @@ export default function MobilePublicNav({ active = "home" }) {
 }
 
 /**
- * Floating rounded pill dock for the authenticated mobile workspace (< lg).
+ * Floating Apple Liquid Glass capsule tab bar for authenticated mobile workspace (< lg).
  */
 export function MobileChatNav({ activeTab, onSelectTab }) {
     const tabs = [
@@ -141,9 +134,9 @@ export function MobileChatNav({ activeTab, onSelectTab }) {
     return (
         <nav
             aria-label="LawExplorer workspace navigation"
-            className="lg:hidden fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.55rem+env(safe-area-inset-bottom))] pointer-events-none print:hidden"
+            className="lg:hidden fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(0.65rem+env(safe-area-inset-bottom))] pointer-events-none print:hidden"
         >
-            <div className="pointer-events-auto max-w-sm mx-auto grid grid-cols-3 h-[60px] px-1.5 rounded-2xl border border-white/15 bg-[#0e071d]/92 backdrop-blur-2xl shadow-[0_12px_40px_rgba(0,0,0,0.72)]">
+            <div className="pointer-events-auto apple-glass max-w-[330px] mx-auto grid grid-cols-3 h-[60px] p-1.5 rounded-full">
                 {tabs.map((tab) => {
                     const Icon = tab.icon;
                     return (
@@ -152,23 +145,17 @@ export function MobileChatNav({ activeTab, onSelectTab }) {
                             type="button"
                             onClick={tab.onClick}
                             aria-current={tab.active ? "page" : undefined}
-                            className={`relative flex flex-col items-center justify-center gap-1 min-h-[48px] rounded-xl transition-all cursor-pointer ${
+                            className={`relative flex flex-col items-center justify-center gap-0.5 rounded-full transition-all duration-200 cursor-pointer active:scale-95 ${
                                 tab.active
-                                    ? "text-[#E8C98A]"
-                                    : "text-white/55 active:text-white active:bg-white/[0.06]"
+                                    ? "bg-white/[0.14] text-[#F4DDA8] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
+                                    : "text-white/60 active:text-white"
                             }`}
                         >
-                            {tab.active && (
-                                <span
-                                    aria-hidden="true"
-                                    className="absolute top-1.5 w-5 h-[2.5px] rounded-full bg-[#E8C98A]"
-                                />
-                            )}
                             <Icon
-                                className="w-[19px] h-[19px] mt-0.5"
-                                strokeWidth={tab.active ? 2.3 : 1.75}
+                                className="w-[19px] h-[19px]"
+                                strokeWidth={tab.active ? 2.25 : 1.7}
                             />
-                            <span className="text-[11px] font-semibold leading-none tracking-[0.01em] whitespace-nowrap">
+                            <span className="text-[10.5px] font-semibold leading-none tracking-[-0.01em] whitespace-nowrap">
                                 {tab.label}
                             </span>
                         </button>
@@ -178,3 +165,4 @@ export function MobileChatNav({ activeTab, onSelectTab }) {
         </nav>
     );
 }
+

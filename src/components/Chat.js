@@ -64,6 +64,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import LanguageMenu from "@/components/LanguageMenu";
 import { MobileChatNav, openAppHelperSheet } from "@/components/MobileNav";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
+import { DecodeText, TiltSpotlightCard } from "@/components/ShaastraFX";
 import {
     getClientSession,
     saveClientSession,
@@ -1094,16 +1095,20 @@ const Chat = () => {
         matchedArticles.length > 0;
 
     return (
-        <div className="min-h-[100dvh] bg-[#05020C] lg:bg-[#060211] text-white flex flex-col">
-            {/* Compact Sticky Mobile Header (< lg) */}
-            <header className="lg:hidden sticky top-0 z-30 h-14 px-3.5 flex items-center justify-between gap-2 border-b border-white/10 bg-[#080414]/92 backdrop-blur-xl print:hidden">
+        <div className="relative min-h-[100dvh] bg-[#05020C] lg:bg-[#060211] text-white flex flex-col overflow-x-hidden">
+            {/* Subtle ambient obsidian/gold/violet aurora glow */}
+            <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+                <div className="shaastra-aurora opacity-30" />
+            </div>
+            {/* Compact Sticky Mobile Header (< lg) — Apple Liquid Glass */}
+            <header className="lg:hidden sticky top-0 z-30 h-14 px-3.5 flex items-center justify-between gap-2 bg-[#070410]/72 backdrop-blur-2xl border-b border-white/[0.08] print:hidden">
                 <Link href="/" className="flex items-center gap-2 min-w-0 shrink">
                     <Image
                         src={logo}
                         alt="lawExplorer logo"
-                        className="h-7 w-7 shrink-0"
+                        className="h-6 w-6 shrink-0"
                     />
-                    <span className="brand-title-fancy text-[15px] truncate">
+                    <span className="brand-title-fancy text-[14px] min-[390px]:text-[15px] tracking-[0.06em] truncate">
                         {t.brand}
                     </span>
                 </Link>
@@ -1113,19 +1118,19 @@ const Chat = () => {
                         type="button"
                         onClick={() => setSosOpen(true)}
                         aria-label="Open emergency helplines"
-                        className="inline-flex items-center gap-1 h-9 px-2.5 rounded-xl bg-[#E8C98A]/12 border border-[#E8C98A]/35 text-[#E8C98A] text-[11px] font-bold tracking-wide active:scale-95 transition cursor-pointer"
+                        className="apple-glass-pill inline-flex items-center gap-1 h-9 px-2.5 rounded-full text-[#F4DDA8] text-[11px] font-semibold tracking-wide active:scale-95 transition cursor-pointer shrink-0"
                     >
-                        <PhoneCall className="w-3.5 h-3.5" />
-                        <span>SOS</span>
+                        <PhoneCall className="w-3.5 h-3.5 shrink-0" />
+                        <span className="hidden min-[370px]:inline">SOS</span>
                     </button>
                     <LanguageMenu compact />
                     <button
                         type="button"
                         onClick={handleSignOut}
                         aria-label="Sign out"
-                        className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#140c28] border border-white/12 text-white/80 active:bg-red-900/50 transition cursor-pointer"
+                        className="apple-glass-pill inline-flex items-center justify-center w-9 h-9 rounded-full text-white/80 active:scale-95 transition cursor-pointer shrink-0"
                     >
-                        <LogOut className="w-4 h-4" />
+                        <LogOut className="w-3.5 h-3.5" />
                     </button>
                 </div>
             </header>
@@ -1195,7 +1200,7 @@ const Chat = () => {
 
             {/* Main Content */}
             <div
-                className={`flex-1 max-w-7xl w-full mx-auto px-4 lg:pb-16 pt-4 lg:pt-6 grid grid-cols-1 lg:grid-cols-[1fr_330px] gap-6 ${
+                className={`relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 lg:pb-16 pt-4 lg:pt-6 grid grid-cols-1 lg:grid-cols-[1fr_330px] gap-6 ${
                     activeTab === "search"
                         ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
                         : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
@@ -1294,7 +1299,7 @@ const Chat = () => {
                             {/* Mobile Photo Hero & 2x2 Real-Photo Topic Cards (< lg) */}
                             {!hasSearchResults && !loading && (
                                 <section className="lg:hidden pt-1 pb-2 space-y-3.5">
-                                    <div className="relative h-48 w-full rounded-[24px] overflow-hidden border border-white/15 shadow-2xl">
+                                    <div className="relative h-48 w-full rounded-[28px] overflow-hidden shadow-[0_16px_40px_rgba(0,0,0,0.45)] border border-white/[0.12]">
                                         <Image
                                             src={rashtrapatiImg}
                                             alt="Rashtrapati Bhavan and Kartavya Path in New Delhi at twilight"
@@ -1319,17 +1324,27 @@ const Chat = () => {
                                     </div>
 
                                     <div className="grid grid-cols-2 gap-3">
-                                        {MOBILE_TOPICS.map((topic) => {
+                                        {MOBILE_TOPICS.map((topic, idx) => {
                                             const Icon = topic.icon;
                                             return (
-                                                <button
+                                                <TiltSpotlightCard
+                                                    as="button"
                                                     key={topic.label}
                                                     type="button"
+                                                    maxTilt={6}
                                                     onClick={() => {
                                                         setPrompt({ data: topic.query });
                                                         runSearch(topic.query);
                                                     }}
-                                                    className="relative h-36 rounded-2xl overflow-hidden border border-white/15 text-left active:scale-[0.98] transition shadow-lg cursor-pointer group"
+                                                    className={`glow-border-card relative h-36 rounded-2xl overflow-hidden border border-white/15 text-left active:scale-[0.98] transition shadow-lg cursor-pointer group ${
+                                                        idx === 0
+                                                            ? "animate-fade-up"
+                                                            : idx === 1
+                                                              ? "animate-fade-up-delay-1"
+                                                              : idx === 2
+                                                                ? "animate-fade-up-delay-2"
+                                                                : "animate-fade-up-delay-3"
+                                                    }`}
                                                 >
                                                     <Image
                                                         src={topic.image}
@@ -1355,7 +1370,7 @@ const Chat = () => {
                                                             </div>
                                                         </div>
                                                     </div>
-                                                </button>
+                                                </TiltSpotlightCard>
                                             );
                                         })}
                                     </div>
@@ -1363,9 +1378,14 @@ const Chat = () => {
                             )}
 
                             {loading && (
-                                <div className="rounded-2xl border border-[#E8C98A]/25 bg-[#100920]/90 p-5 flex items-center gap-3 text-sm text-[#F2DFB4]">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-[#E8C98A] animate-pulse shrink-0" />
-                                    <span>Searching Constitution &amp; Central Acts...</span>
+                                <div className="glow-border-card rounded-2xl border border-[#E8C98A]/30 bg-[#100920]/90 p-5 space-y-3 text-sm text-[#F2DFB4] animate-fade-up">
+                                    <div className="flex items-center gap-3">
+                                        <span className="w-2.5 h-2.5 rounded-full bg-[#E8C98A] animate-pulse shrink-0 shadow-[0_0_12px_rgba(232,201,138,0.85)]" />
+                                        <DecodeText text="Searching Constitution & Central Acts..." />
+                                    </div>
+                                    <div className="shaastra-loader-track w-full">
+                                        <div className="shaastra-loader-bar" />
+                                    </div>
                                 </div>
                             )}
 
@@ -1426,9 +1446,10 @@ const Chat = () => {
                                         {matchedPlainLaws.map((item) => {
                                             const saved = isBookmarked(item.title, item.law);
                                             return (
-                                                <div
+                                                <TiltSpotlightCard
                                                     key={item.id}
-                                                    className="bg-[#110822] border border-emerald-500/35 rounded-xl p-5 space-y-3"
+                                                    maxTilt={3}
+                                                    className="glow-border-card animate-fade-up bg-[#110822] border border-emerald-500/35 rounded-xl p-5 space-y-3"
                                                 >
                                                     <div className="flex items-start justify-between gap-3">
                                                         <div>
@@ -1482,7 +1503,7 @@ const Chat = () => {
                                                             </ol>
                                                         </div>
                                                     )}
-                                                </div>
+                                                </TiltSpotlightCard>
                                             );
                                         })}
                                     </div>
@@ -1491,7 +1512,7 @@ const Chat = () => {
 
                             {/* Full formatted Advocate Response */}
                             {response && (
-                                <div className="bg-[#110822] border border-purple-400/30 rounded-2xl sm:rounded-xl p-4 sm:p-6 space-y-4">
+                                <div className="glow-border-card animate-fade-up-delay-1 bg-[#110822] border border-purple-400/30 rounded-2xl sm:rounded-xl p-4 sm:p-6 space-y-4">
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-purple-400/20">
                                         <h2 className="font-editorial text-lg sm:text-xl font-bold text-purple-200">
                                             {t.analysisHeading}
@@ -1549,9 +1570,10 @@ const Chat = () => {
                                         {matchedCrimes.map((c) => {
                                             const saved = isBookmarked(c.crime, c.sections);
                                             return (
-                                                <div
+                                                <TiltSpotlightCard
                                                     key={c.crime}
-                                                    className="bg-[#140a28] border border-purple-400/20 rounded-xl p-4 flex flex-col gap-2"
+                                                    maxTilt={4}
+                                                    className="glow-border-card animate-fade-up bg-[#140a28] border border-purple-400/20 rounded-xl p-4 flex flex-col gap-2"
                                                 >
                                                     <div className="flex items-start justify-between gap-2">
                                                         <div className="font-bold text-white text-base">
@@ -1591,7 +1613,7 @@ const Chat = () => {
                                                         </span>
                                                         {c.punishment}
                                                     </div>
-                                                </div>
+                                                </TiltSpotlightCard>
                                             );
                                         })}
                                     </div>
@@ -1608,9 +1630,10 @@ const Chat = () => {
                                         {matchedLoopholes.map((loop) => {
                                             const saved = isBookmarked(loop.title, loop.law);
                                             return (
-                                                <div
+                                                <TiltSpotlightCard
                                                     key={loop.title}
-                                                    className="bg-[#140a28] border border-purple-400/20 rounded-xl p-4 flex flex-col gap-2"
+                                                    maxTilt={4}
+                                                    className="glow-border-card animate-fade-up bg-[#140a28] border border-purple-400/20 rounded-xl p-4 flex flex-col gap-2"
                                                 >
                                                     <div className="flex items-start justify-between gap-2">
                                                         <div className="font-bold text-white text-base">
@@ -1653,7 +1676,7 @@ const Chat = () => {
                                                         </span>
                                                         {loop.advocateStrategy}
                                                     </div>
-                                                </div>
+                                                </TiltSpotlightCard>
                                             );
                                         })}
                                     </div>
@@ -1795,9 +1818,10 @@ const Chat = () => {
                                             art.part,
                                         );
                                         return (
-                                            <div
+                                            <TiltSpotlightCard
                                                 key={art.article}
-                                                className="bg-[#110822] border border-purple-400/20 rounded-xl p-5 flex flex-col justify-between gap-3"
+                                                maxTilt={4}
+                                                className="glow-border-card bg-[#110822] border border-purple-400/20 rounded-xl p-5 flex flex-col justify-between gap-3"
                                             >
                                                 <div>
                                                     <div className="flex items-start justify-between gap-2 mb-1">
@@ -1845,7 +1869,7 @@ const Chat = () => {
                                                 >
                                                     {t.askAboutPrefix} {art.article}
                                                 </button>
-                                            </div>
+                                            </TiltSpotlightCard>
                                         );
                                     })}
                                 </div>
@@ -2126,30 +2150,30 @@ const Chat = () => {
                 </div>
             )}
 
-            {/* Pinned-Above-Dock Mobile Search Composer (< lg) */}
+            {/* Pinned-Above-Dock Apple Liquid Glass Mobile Search Capsule (< lg) */}
             {activeTab === "search" && (
                 <form
                     onSubmit={handleClick}
-                    className="lg:hidden fixed inset-x-0 bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-30 px-3 print:hidden"
+                    className="lg:hidden fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 px-4 print:hidden"
                 >
-                    <div className="max-w-md mx-auto flex items-center gap-1.5 p-1.5 rounded-2xl border border-white/15 bg-[#100920]/94 backdrop-blur-2xl shadow-[0_10px_32px_rgba(0,0,0,0.68)]">
+                    <div className="apple-glass max-w-[380px] mx-auto flex items-center gap-1.5 p-1.5 pl-4 rounded-full">
                         <input
                             type="text"
                             name="data"
                             value={prompt.data}
                             onChange={handleChange}
-                            placeholder="Ask about any Indian law..."
+                            placeholder="Ask any Indian law..."
                             aria-label="Ask about any Indian law"
-                            className="flex-1 min-w-0 bg-transparent text-base text-white placeholder:text-white/40 px-3 py-2.5 focus:outline-none"
+                            className="flex-1 min-w-0 bg-transparent text-[15px] text-white placeholder:text-white/45 py-2 focus:outline-none"
                         />
                         <button
                             type="button"
                             onClick={handleVoiceInput}
                             aria-label={isListening ? "Stop voice input" : "Speak your question"}
-                            className={`inline-flex items-center justify-center w-11 h-11 rounded-xl border transition shrink-0 cursor-pointer ${
+                            className={`inline-flex items-center justify-center w-10 h-10 rounded-full transition shrink-0 cursor-pointer active:scale-95 ${
                                 isListening
-                                    ? "bg-red-600/85 border-red-400 text-white"
-                                    : "bg-white/[0.06] border-white/10 text-white/80 active:bg-white/15"
+                                    ? "bg-red-500 text-white"
+                                    : "bg-white/[0.1] text-white/85 active:bg-white/20"
                             }`}
                         >
                             {isListening ? (
@@ -2162,7 +2186,7 @@ const Chat = () => {
                             type="submit"
                             disabled={loading}
                             aria-label="Search law"
-                            className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[#E8C98A] text-[#0b0614] font-bold disabled:opacity-50 active:scale-95 transition shrink-0 cursor-pointer"
+                            className="apple-cta-gold inline-flex items-center justify-center w-10 h-10 rounded-full text-[#110b19] font-bold disabled:opacity-50 active:scale-95 transition shrink-0 cursor-pointer"
                         >
                             <ArrowUp className="w-5 h-5" strokeWidth={2.5} />
                         </button>
@@ -2170,50 +2194,50 @@ const Chat = () => {
                 </form>
             )}
 
-            {/* Mobile SOS Emergency Helplines Bottom Sheet */}
+            {/* Mobile Apple Liquid Glass SOS Helplines Sheet */}
             {sosOpen && (
                 <div
                     role="dialog"
                     aria-modal="true"
                     aria-label="India Emergency Helplines"
                     onClick={() => setSosOpen(false)}
-                    className="lg:hidden fixed inset-0 z-50 bg-black/72 backdrop-blur-sm flex items-end print:hidden"
+                    className="lg:hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end print:hidden"
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="animate-sheet-up w-full rounded-t-[28px] bg-[#0e071d] border-t border-white/15 px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl"
+                        className="animate-sheet-up apple-glass-sheet w-full rounded-t-[32px] px-5 pt-2.5 pb-[calc(1.75rem+env(safe-area-inset-bottom))]"
                     >
-                        <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4" aria-hidden="true" />
-                        <div className="flex items-center justify-between mb-3">
-                            <h2 className="font-editorial text-xl font-bold text-white">
+                        <div className="w-9 h-[5px] rounded-full bg-white/30 mx-auto mb-4" aria-hidden="true" />
+                        <div className="flex items-center justify-between mb-3 px-1">
+                            <h2 className="text-[19px] font-bold tracking-[-0.02em] text-white">
                                 Emergency Helplines
                             </h2>
                             <button
                                 type="button"
                                 onClick={() => setSosOpen(false)}
                                 aria-label="Close helplines"
-                                className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/5 text-white/80 cursor-pointer"
+                                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.12] text-white/85 active:scale-95 transition cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
-                        <div className="divide-y divide-white/10">
+                        <div className="rounded-[22px] bg-white/[0.06] divide-y divide-white/[0.08] overflow-hidden">
                             {HELPLINES.map((h) => (
                                 <a
                                     key={h.number}
                                     href={`tel:${h.number}`}
-                                    className="flex items-center justify-between gap-4 py-3.5 active:bg-white/5 rounded-xl px-2 transition"
+                                    className="flex items-center justify-between gap-4 py-3.5 px-4 active:bg-white/[0.08] transition"
                                 >
                                     <div>
-                                        <div className="text-sm font-semibold text-white">
+                                        <div className="text-[15px] font-semibold text-white">
                                             {h.label} Helpline
                                         </div>
-                                        <div className="text-xs text-white/55">
+                                        <div className="text-[12px] text-white/55">
                                             {h.note}
                                         </div>
                                     </div>
-                                    <span className="text-base font-bold text-[#E8C98A] tabular-nums">
+                                    <span className="text-[16px] font-bold text-[#F4DDA8] tabular-nums">
                                         {h.number}
                                     </span>
                                 </a>
