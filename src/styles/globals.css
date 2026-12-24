@@ -18,6 +18,26 @@ body {
   font-family: "Playfair Display", "Cormorant Garamond", Georgia, serif;
 }
 
+.brand-title-fancy {
+  font-family: "Cinzel", "Playfair Display", Georgia, serif;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: linear-gradient(
+    115deg,
+    #fff8e6 0%,
+    #f1d48f 28%,
+    #ffffff 50%,
+    #e2bc6b 74%,
+    #fff5db 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 10px rgba(232, 201, 138, 0.24));
+}
+
 html[lang="hi"] body {
   font-family: "Noto Sans Devanagari", "Plus Jakarta Sans", sans-serif;
   line-height: 1.6;
@@ -156,3 +176,47 @@ html[lang="bn"] body {
     animation: none !important;
   }
 }
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.touch-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+@keyframes sheetSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheetSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-up {
+    animation: none !important;
+  }
+}
+
+html,
+body {
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+

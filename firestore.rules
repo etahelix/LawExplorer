@@ -10,12 +10,20 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLang(code) {
+      return code is string && code.size() >= 2 && code.size() <= 10 && code in ['en', 'hi', 'ta', 'te', 'kn', 'ml', 'bn'];
     }
 
     function incoming() {
@@ -28,24 +36,42 @@ service cloud.firestore {
 
     function isValidUserProfile(data, userId) {
       return data.keys().hasAll(['uid', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'preferredLang', 'privateTableName', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'preferredLang',
+          'privateTableName',
+          'provider',
+          'mobile',
+          'totalSearches',
+          'createdAt',
+          'updatedAt'
+        ])
         && data.uid is string && data.uid == userId && data.uid.size() >= 1 && data.uid.size() <= 128
         && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
         && (!('email' in data) || (data.email is string && data.email.size() <= 180))
         && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
-        && (!('preferredLang' in data) || (data.preferredLang is string && data.preferredLang in ['en', 'hi', 'ta', 'te', 'kn', 'ml', 'bn']))
-        && (!('privateTableName' in data) || (data.privateTableName is string && data.privateTableName.size() <= 64 && data.privateTableName.matches('^user_[a-z0-9_]+$')))
+        && (!('preferredLang' in data) || isValidLang(data.preferredLang))
+        && (!('privateTableName' in data) || (data.privateTableName is string && data.privateTableName.size() >= 1 && data.privateTableName.size() <= 64 && data.privateTableName.matches('^user_[a-z0-9_]+$')))
+        && (!('provider' in data) || (data.provider is string && data.provider.size() >= 1 && data.provider.size() <= 32 && data.provider in ['google', 'phone', 'aadhaar']))
+        && (!('mobile' in data) || (data.mobile is string && data.mobile.size() <= 20))
+        && (!('totalSearches' in data) || (data.totalSearches is number && data.totalSearches >= 0 && data.totalSearches <= 1000000))
+        && (!('createdAt' in data) || data.createdAt is timestamp)
         && data.updatedAt == request.time;
     }
 
     function isValidSearchHistory(data, userId) {
       return data.keys().hasAll(['ownerId', 'query', 'lawTitle', 'lawSection', 'response', 'createdAt'])
-        && data.keys().hasOnly(['ownerId', 'query', 'lawTitle', 'lawSection', 'response', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'query', 'lang', 'lawTitle', 'lawSection', 'response', 'source', 'createdAt'])
         && data.ownerId is string && data.ownerId == userId && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
         && data.query is string && data.query.size() >= 1 && data.query.size() <= 500
+        && (!('lang' in data) || isValidLang(data.lang))
         && data.lawTitle is string && data.lawTitle.size() <= 200
         && data.lawSection is string && data.lawSection.size() <= 200
         && data.response is string && data.response.size() <= 12000
+        && (!('source' in data) || (data.source is string && data.source.size() <= 64))
         && data.createdAt == request.time;
     }
 
@@ -59,18 +85,41 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    function isValidHelperMessage(data, userId) {
+      return data.keys().hasAll(['ownerId', 'role', 'text', 'lang', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'role', 'text', 'lang', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 16 && data.role in ['user', 'model']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 6000
+        && isValidLang(data.lang)
+        && data.createdAt == request.time;
+    }
+
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
       allow list: if false;
       allow create: if isValidId(userId)
         && isOwner(userId)
-        && request.auth.token.email_verified == true
-        && isValidUserProfile(incoming(), userId);
+        && isVerifiedUser()
+        && isValidUserProfile(incoming(), userId)
+        && (!('createdAt' in incoming()) || incoming().createdAt == request.time);
       allow update: if isValidId(userId)
         && isOwner(userId)
+        && isVerifiedUser()
         && isValidUserProfile(incoming(), userId)
         && incoming().uid == existing().uid
-        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'preferredLang', 'privateTableName', 'updatedAt']);
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'photoURL',
+          'preferredLang',
+          'privateTableName',
+          'provider',
+          'mobile',
+          'totalSearches',
+          'updatedAt'
+        ]);
       allow delete: if isValidId(userId) && isOwner(userId);
 
       match /searchHistory/{entryId} {
@@ -79,6 +128,7 @@ service cloud.firestore {
         allow create: if isValidId(userId)
           && isValidId(entryId)
           && isOwner(userId)
+          && isVerifiedUser()
           && isValidSearchHistory(incoming(), userId);
         allow update: if false;
         allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
@@ -90,9 +140,22 @@ service cloud.firestore {
         allow create: if isValidId(userId)
           && isValidId(bookmarkId)
           && isOwner(userId)
+          && isVerifiedUser()
           && isValidBookmark(incoming(), userId);
         allow update: if false;
         allow delete: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId);
+      }
+
+      match /helperMessages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(messageId)
+          && isOwner(userId)
+          && isVerifiedUser()
+          && isValidHelperMessage(incoming(), userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
       }
     }
   }

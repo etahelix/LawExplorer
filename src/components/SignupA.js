@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { useLanguage } from "@/context/LanguageContext";
 import { signupUser } from "@/utils/rest";
-import { getClientSession } from "@/utils/auth";
+import { getClientSession, saveClientSession } from "@/utils/auth";
+import { completeGoogleRedirectSignIn } from "@/lib/firebase";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import ContinueWithAadhaarButton from "@/components/ContinueWithAadhaarButton";
 import AuthFrame from "@/components/AuthFrame";
@@ -17,9 +18,33 @@ const SignupAComponent = () => {
     const [error, setError] = useState("");
 
     useEffect(() => {
+        if (!router.isReady) return;
+        const safeGoChat = () => {
+            if (router.pathname !== "/chat") {
+                router.replace("/chat").catch(() => {});
+            }
+        };
         if (getClientSession()?.token) {
-            router.replace("/chat");
+            safeGoChat();
+            return;
         }
+        let cancelled = false;
+        completeGoogleRedirectSignIn()
+            .then((session) => {
+                if (cancelled || !session?.token) return;
+                saveClientSession(session.token, session.user);
+                safeGoChat();
+            })
+            .catch((err) => {
+                if (cancelled) return;
+                setError(
+                    err?.message ||
+                        "Could not complete Google Sign-In. Please try again.",
+                );
+            });
+        return () => {
+            cancelled = true;
+        };
     }, [router]);
 
     const handleSubmit = async (e) => {
@@ -66,15 +91,15 @@ const SignupAComponent = () => {
                 onSubmit={handleSubmit}
                 className="animate-fade-up-delay-1 w-full max-w-md flex flex-col justify-center lg:bg-[#0b041c]/90 lg:backdrop-blur-md lg:border lg:border-purple-400/25 lg:shadow-2xl lg:rounded-2xl lg:p-8"
             >
-                <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-white mb-1.5">
+                <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-white mb-1 text-center lg:text-left">
                     {t.signUp}
                 </h2>
-                <p className="text-xs text-purple-200/85 mb-5 leading-relaxed">
-                    Create your free account to ask about Indian laws in plain language and save your history.
+                <p className="text-xs text-white/60 lg:text-purple-200/85 mb-4 leading-relaxed text-center lg:text-left">
+                    Create your free account to search Indian laws and save history.
                 </p>
 
                 {error && (
-                    <div className="mb-4 rounded-md bg-red-950/60 border border-red-500/50 px-3 py-2 text-sm text-red-200">
+                    <div className="mb-3 rounded-xl bg-red-950/60 border border-red-400/40 px-3.5 py-2.5 text-xs sm:text-sm text-red-200 leading-snug">
                         {error}
                     </div>
                 )}
@@ -92,42 +117,44 @@ const SignupAComponent = () => {
                     />
                 </div>
 
-                <div className="flex items-center gap-3 my-5">
-                    <div className="flex-1 h-px bg-purple-400/25" />
-                    <span className="text-[11px] uppercase tracking-wider text-purple-200/70">
+                <div className="flex items-center gap-3 my-4">
+                    <div className="flex-1 h-px bg-white/12 lg:bg-purple-400/25" />
+                    <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/45 lg:text-purple-200/70">
                         or phone OTP
                     </span>
-                    <div className="flex-1 h-px bg-purple-400/25" />
+                    <div className="flex-1 h-px bg-white/12 lg:bg-purple-400/25" />
                 </div>
 
-                <div className="mb-4">
+                <div className="mb-3">
                     <label
                         htmlFor="name"
-                        className="block text-white font-bold mb-2 text-sm"
+                        className="block text-white/85 lg:text-purple-100 font-semibold mb-1.5 text-xs uppercase tracking-[0.06em]"
                     >
                         {t.name}
                     </label>
                     <input
-                        className="appearance-none bg-transparent border-b-2 border-white/80 w-full py-2 px-2 text-white leading-tight focus:outline-none focus:border-amber-300 transition-colors"
+                        className="appearance-none bg-[#090414] lg:bg-transparent border border-white/15 lg:border-0 lg:border-b-2 lg:border-white/80 rounded-2xl lg:rounded-none w-full min-h-[52px] py-3 px-4 lg:py-2 lg:px-2 text-base text-white placeholder:text-white/30 leading-tight focus:outline-none focus:border-[#E8C98A] transition-colors"
                         id="name"
                         type="text"
+                        autoComplete="name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder={t.enterName}
                     />
                 </div>
 
-                <div className="mb-6">
+                <div className="mb-4">
                     <label
                         htmlFor="phone"
-                        className="block text-white font-bold mb-2 text-sm"
+                        className="block text-white/85 lg:text-purple-100 font-semibold mb-1.5 text-xs uppercase tracking-[0.06em]"
                     >
                         {t.phoneNumber}
                     </label>
                     <input
-                        className="appearance-none bg-transparent border-b-2 border-white/80 w-full py-2 px-2 text-white leading-tight focus:outline-none focus:border-amber-300 transition-colors"
+                        className="appearance-none bg-[#090414] lg:bg-transparent border border-white/15 lg:border-0 lg:border-b-2 lg:border-white/80 rounded-2xl lg:rounded-none w-full min-h-[52px] py-3 px-4 lg:py-2 lg:px-2 text-base text-white placeholder:text-white/30 leading-tight focus:outline-none focus:border-[#E8C98A] transition-colors"
                         id="phone"
                         type="tel"
+                        inputMode="numeric"
                         maxLength={10}
                         value={phone}
                         onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
@@ -136,16 +163,19 @@ const SignupAComponent = () => {
                 </div>
 
                 <button
-                    className="btn-shimmer bg-[#8233A8] hover:bg-[#9b44c4] disabled:opacity-50 text-white font-bold py-2.5 px-4 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 w-full transition"
+                    className="btn-shimmer bg-[#E8C98A] lg:bg-[#8233A8] lg:hover:bg-[#9b44c4] active:scale-[0.985] disabled:opacity-50 text-[#0b0614] lg:text-white font-bold text-[15px] min-h-[52px] py-3 px-4 rounded-2xl lg:rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E8C98A] w-full transition cursor-pointer"
                     type="submit"
                     disabled={loading}
                 >
                     {loading ? "..." : t.signUp}
                 </button>
 
-                <p className="text-white text-center text-sm mt-5">
+                <p className="text-white/75 text-center text-sm mt-4">
                     {t.alreadyHaveAccount}{" "}
-                    <Link className="text-amber-200 hover:text-amber-100 underline" href="/login">
+                    <Link
+                        className="text-[#E8C98A] hover:underline font-semibold"
+                        href="/login"
+                    >
                         {t.signIn}
                     </Link>
                 </p>

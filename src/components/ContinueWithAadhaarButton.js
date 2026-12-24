@@ -137,7 +137,7 @@ const ContinueWithAadhaarButton = ({
             type="button"
             onClick={handleClick}
             disabled={loading}
-            className={`w-full flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#ff9933]/15 via-[#18102d] to-[#138808]/15 hover:from-[#ff9933]/25 hover:to-[#138808]/25 border border-amber-300/45 text-amber-100 font-semibold py-2.5 px-4 rounded-lg transition disabled:opacity-60 cursor-pointer ${className}`}
+            className={`w-full min-h-[52px] flex items-center justify-center gap-2.5 bg-gradient-to-r from-[#ff9933]/12 via-[#150d26] to-[#138808]/12 hover:from-[#ff9933]/22 hover:to-[#138808]/22 border border-[#E8C98A]/35 text-[#F2DFB4] font-semibold text-[15px] py-3 px-4 rounded-2xl lg:rounded-xl active:scale-[0.985] transition disabled:opacity-60 cursor-pointer ${className}`}
         >
             <ShieldCheck className="w-4 h-4 text-amber-300 shrink-0" />
             <span className="whitespace-nowrap">{loading ? "Opening Meri Pehchaan..." : label}</span>

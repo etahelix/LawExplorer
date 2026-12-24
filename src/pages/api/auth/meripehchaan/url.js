@@ -16,7 +16,7 @@ export default function handler(req, res) {
     if (!config.configured) {
         return res.status(503).json({
             configured: false,
-            redirectUri: getMeriPehchaanRedirectUri(),
+            redirectUri: getMeriPehchaanRedirectUri(req),
             error:
                 "Aadhaar sign-in (Meri Pehchaan) is ready. Add MERIPEHCHAAN_CLIENT_ID and MERIPEHCHAAN_CLIENT_SECRET in Settings > Secrets to enable live login.",
         });
@@ -24,7 +24,7 @@ export default function handler(req, res) {
 
     const flow = req.query?.flow === "signup" ? "signup" : "signin";
     const { state, nonce, codeChallenge } = createMeriPehchaanState(flow);
-    const redirectUri = getMeriPehchaanRedirectUri();
+    const redirectUri = getMeriPehchaanRedirectUri(req);
 
     const params = new URLSearchParams({
         response_type: "code",

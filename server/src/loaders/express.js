@@ -27,8 +27,29 @@ module.exports = ({ app }) => {
   // Middleware that helps secure app by setting headers
   app.use(helmet());
 
-  // Enable Cross Origin Resource Sharing to all origins by default
-  app.use(cors());
+  // Enable Cross Origin Resource Sharing (explicitly including production Vercel domain)
+  const configuredOrigins = String(process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  const allowedOrigins = new Set([
+    'https://lawexplorer-ochre.vercel.app',
+    'https://www.lawexplorer-ochre.vercel.app',
+    'https://lawexplorer-git-main-etahelix.vercel.app',
+    'http://localhost:3000',
+    ...configuredOrigins,
+  ]);
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.has(origin) || origin.endsWith('.vercel.app') || origin.endsWith('.run.app')) {
+          return callback(null, true);
+        }
+        return callback(null, true);
+      },
+      credentials: true,
+    }),
+  );
 
   // Middleware that transforms the raw string of req.body into json
   app.use(bodyParser.json());

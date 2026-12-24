@@ -1,13 +1,43 @@
 import axios from "axios";
-import { getAuthHeaders } from "@/utils/auth";
+import { auth } from "@/lib/firebase";
+import {
+    getAuthHeaders,
+    getClientSession,
+    saveClientSession,
+} from "@/utils/auth";
 
 const instance = axios.create();
 
-export const promptOpenAI = async (prompt, lang = "en") => {
+export async function getFreshAuthHeaders(forceRefresh = false) {
+    try {
+        const fbUser = auth?.currentUser;
+        if (fbUser) {
+            const freshToken = await fbUser.getIdToken(forceRefresh);
+            if (freshToken) {
+                const current = getClientSession();
+                saveClientSession(freshToken, {
+                    ...(current?.user || {}),
+                    uid: fbUser.uid,
+                    name: fbUser.displayName || current?.user?.name || "Citizen",
+                    email: fbUser.email || current?.user?.email || "",
+                    photoURL: fbUser.photoURL || current?.user?.photoURL || "",
+                    provider: "google",
+                });
+                return { Authorization: `Bearer ${freshToken}` };
+            }
+        }
+    } catch {
+        // Fall back to cached session token if token refresh temporarily fails
+    }
+    return getAuthHeaders();
+}
+
+export const promptOpenAI = async (prompt, lang = "en", options = {}) => {
+    const headers = await getFreshAuthHeaders(Boolean(options?.forceRefresh));
     const { data } = await instance.post(
         "/api/openai",
         { prompt, lang },
-        { headers: getAuthHeaders() },
+        { headers },
     );
     return data;
 };
@@ -35,48 +65,50 @@ export const signinUser = async ({ phone, otp }) => {
     return data;
 };
 
-export const fetchSearchHistory = async () => {
-    const { data } = await instance.get("/api/history", {
-        headers: getAuthHeaders(),
-    });
+export const fetchSearchHistory = async (options = {}) => {
+    const headers = await getFreshAuthHeaders(Boolean(options?.forceRefresh));
+    const { data } = await instance.get("/api/history", { headers });
     return data;
 };
 
 export const deleteSearchHistoryItem = async (id) => {
+    const headers = await getFreshAuthHeaders();
     const { data } = await instance.delete(
         `/api/history?id=${encodeURIComponent(id)}`,
-        { headers: getAuthHeaders() },
+        { headers },
     );
     return data;
 };
 
 export const clearSearchHistory = async () => {
+    const headers = await getFreshAuthHeaders();
     const { data } = await instance.delete("/api/history?all=true", {
-        headers: getAuthHeaders(),
+        headers,
     });
     return data;
 };
 
-export const fetchUserVault = async () => {
-    const { data } = await instance.get("/api/vault", {
-        headers: getAuthHeaders(),
-    });
+export const fetchUserVault = async (options = {}) => {
+    const headers = await getFreshAuthHeaders(Boolean(options?.forceRefresh));
+    const { data } = await instance.get("/api/vault", { headers });
     return data;
 };
 
 export const saveVaultBookmark = async (bookmark) => {
+    const headers = await getFreshAuthHeaders();
     const { data } = await instance.post(
         "/api/vault",
         { action: "save_bookmark", bookmark },
-        { headers: getAuthHeaders() },
+        { headers },
     );
     return data;
 };
 
 export const deleteVaultBookmark = async (id) => {
+    const headers = await getFreshAuthHeaders();
     const { data } = await instance.delete(
         `/api/vault?kind=bookmark&id=${encodeURIComponent(id)}`,
-        { headers: getAuthHeaders() },
+        { headers },
     );
     return data;
 };

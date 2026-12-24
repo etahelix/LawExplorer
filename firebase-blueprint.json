@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Authenticated user profile stored privately under the user's UID.",
+      "description": "Authenticated user profile, preferences, and isolated table metadata stored privately under the user's UID.",
       "type": "object",
       "properties": {
         "uid": {
@@ -34,7 +34,36 @@
           "minLength": 2,
           "maxLength": 10,
           "enum": ["en", "hi", "ta", "te", "kn", "ml", "bn"],
-          "description": "Preferred UI language code."
+          "description": "Preferred UI language code synced across devices."
+        },
+        "privateTableName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^user_[a-z0-9_]+$",
+          "description": "Deterministic owner-scoped private vault label."
+        },
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "enum": ["google", "phone", "aadhaar"],
+          "description": "Primary authentication provider."
+        },
+        "mobile": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "description": "Optional masked or verified phone reference (private PII)."
+        },
+        "totalSearches": {
+          "type": "number",
+          "description": "Total number of searches recorded in Firestore."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was first created."
         },
         "updatedAt": {
           "type": "string",
@@ -46,7 +75,7 @@
     },
     "SearchHistoryEntry": {
       "title": "SearchHistoryEntry",
-      "description": "Saved legal search query and plain-language answer owned by a user.",
+      "description": "Saved legal search query, language, and plain-language answer owned by a user.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -60,6 +89,13 @@
           "minLength": 1,
           "maxLength": 500,
           "description": "Everyday search query entered by the user."
+        },
+        "lang": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 10,
+          "enum": ["en", "hi", "ta", "te", "kn", "ml", "bn"],
+          "description": "Language code used for this legal query."
         },
         "lawTitle": {
           "type": "string",
@@ -78,6 +114,12 @@
           "minLength": 0,
           "maxLength": 12000,
           "description": "Plain-language AI Advocate response."
+        },
+        "source": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "Response source identifier."
         },
         "createdAt": {
           "type": "string",
@@ -123,12 +165,51 @@
         }
       },
       "required": ["ownerId", "title", "section", "summary", "createdAt"]
+    },
+    "HelperMessage": {
+      "title": "HelperMessage",
+      "description": "Saved conversation message with the LawExplorer Guide assistant owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the owner."
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "enum": ["user", "model"],
+          "description": "Message speaker role."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 6000,
+          "description": "Message content."
+        },
+        "lang": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 10,
+          "enum": ["en", "hi", "ta", "te", "kn", "ml", "bn"],
+          "description": "Language code at time of message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the helper message was saved."
+        }
+      },
+      "required": ["ownerId", "role", "text", "lang", "createdAt"]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Private user profile and language preferences, accessible only by the owner."
+      "description": "Private user profile, language preference, and vault metadata, accessible only by the owner."
     },
     "/users/{userId}/searchHistory/{entryId}": {
       "schema": { "$ref": "#/entities/SearchHistoryEntry" },
@@ -137,6 +218,10 @@
     "/users/{userId}/bookmarks/{bookmarkId}": {
       "schema": { "$ref": "#/entities/BookmarkEntry" },
       "description": "Bookmarked laws and Constitutional articles owned by the authenticated user."
+    },
+    "/users/{userId}/helperMessages/{messageId}": {
+      "schema": { "$ref": "#/entities/HelperMessage" },
+      "description": "Saved LawExplorer Guide assistant messages owned by the authenticated user."
     }
   }
 }

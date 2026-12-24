@@ -1,8 +1,13 @@
 import React, { useState } from "react";
-import { signInWithGoogle } from "@/lib/firebase";
+import { signInWithGoogle, startGoogleRedirectSignIn } from "@/lib/firebase";
 import { saveClientSession } from "@/utils/auth";
 
-const GoogleSignInButton = ({ onSuccess, onError, className = "", label = "Continue with Google" }) => {
+const GoogleSignInButton = ({
+    onSuccess,
+    onError,
+    className = "",
+    label = "Continue with Google",
+}) => {
     const [loading, setLoading] = useState(false);
 
     const handleGoogle = async () => {
@@ -13,17 +18,35 @@ const GoogleSignInButton = ({ onSuccess, onError, className = "", label = "Conti
             if (onSuccess) onSuccess(session);
         } catch (err) {
             const code = err?.code || "";
-            if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+            if (
+                code === "auth/popup-closed-by-user" ||
+                code === "auth/cancelled-popup-request"
+            ) {
                 return;
             }
+            if (code === "auth/popup-blocked") {
+                try {
+                    await startGoogleRedirectSignIn();
+                    return;
+                } catch (redirectErr) {
+                    if (onError) {
+                        onError(
+                            redirectErr?.message ||
+                                "Please allow popups for this site and try Google Sign-In again.",
+                        );
+                    }
+                    return;
+                }
+            }
             const host =
-                typeof window !== "undefined" ? window.location.hostname : "";
+                typeof window !== "undefined"
+                    ? window.location.hostname
+                    : "lawexplorer-ochre.vercel.app";
             let msg =
-                err?.message || "Could not sign in with Google. Please try again.";
+                err?.message ||
+                "Could not sign in with Google. Please try again.";
             if (code === "auth/unauthorized-domain") {
-                msg = `Add "${host}" to Firebase Console > Authentication > Settings > Authorized domains.`;
-            } else if (code === "auth/popup-blocked") {
-                msg = "Please allow popups for this site and try Google Sign-In again.";
+                msg = `Domain "${host}" is not yet authorized in Firebase Auth. Add "${host}" (and "lawexplorer-ochre.vercel.app") under Firebase Console > Authentication > Settings > Authorized domains.`;
             }
             if (onError) onError(msg);
         } finally {
@@ -36,7 +59,7 @@ const GoogleSignInButton = ({ onSuccess, onError, className = "", label = "Conti
             type="button"
             onClick={handleGoogle}
             disabled={loading}
-            className={`btn-shimmer w-full flex items-center justify-center gap-3 bg-white hover:bg-gray-100 active:scale-[0.99] disabled:opacity-60 text-gray-900 font-semibold py-2.5 px-5 rounded-lg shadow-lg transition cursor-pointer ${className}`}
+            className={`btn-shimmer w-full min-h-[52px] flex items-center justify-center gap-3 bg-white hover:bg-neutral-100 active:scale-[0.985] disabled:opacity-60 text-neutral-950 font-semibold text-[15px] py-3 px-5 rounded-2xl lg:rounded-xl shadow-lg transition cursor-pointer ${className}`}
         >
             <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                 <path

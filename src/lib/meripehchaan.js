@@ -1,4 +1,9 @@
 import crypto from "crypto";
+import {
+    PRIMARY_PRODUCTION_ORIGIN,
+    getAllowedOrigins,
+    isOriginAllowed,
+} from "@/config/domains";
 
 // Meri Pehchaan / DigiLocker Requester API v2.4 (Sep 2026)
 export const MERIPEHCHAAN_AUTHORIZE_URL =
@@ -26,26 +31,61 @@ const oauthSessions =
     globalStore.__lawExplorerOAuthSessions ||
     (globalStore.__lawExplorerOAuthSessions = new Map());
 
-export function getAppUrl() {
-    const raw = process.env.APP_URL || "http://localhost:3000";
-    return raw.replace(/\/+$/, "");
+function resolveRequestOrigin(req) {
+    if (!req?.headers) return null;
+    const rawOrigin = req.headers.origin;
+    if (rawOrigin && isOriginAllowed(rawOrigin)) {
+        return new URL(rawOrigin).origin;
+    }
+    const rawHost = String(
+        req.headers["x-forwarded-host"] || req.headers.host || "",
+    )
+        .split(",")[0]
+        .trim();
+    if (!rawHost) return null;
+    const proto =
+        String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim() ||
+        (rawHost.startsWith("localhost") || rawHost.startsWith("127.0.0.1")
+            ? "http"
+            : "https");
+    const candidate = `${proto}://${rawHost}`;
+    if (isOriginAllowed(candidate)) {
+        return new URL(candidate).origin;
+    }
+    return null;
 }
 
-export function getExpectedOrigin() {
-    return new URL(getAppUrl()).origin;
+export function getAppUrl(req) {
+    const fromRequest = resolveRequestOrigin(req);
+    if (fromRequest) return fromRequest;
+
+    const raw =
+        process.env.APP_URL ||
+        process.env.NEXT_PUBLIC_APP_URL ||
+        (process.env.VERCEL_PROJECT_PRODUCTION_URL
+            ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+            : "") ||
+        (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "") ||
+        (process.env.NODE_ENV === "production"
+            ? PRIMARY_PRODUCTION_ORIGIN
+            : "http://localhost:3000");
+    return String(raw).replace(/\/+$/, "");
+}
+
+export function getExpectedOrigin(req) {
+    return new URL(getAppUrl(req)).origin;
+}
+
+export function getExpectedOrigins() {
+    return getAllowedOrigins();
 }
 
 export function isAllowedRequestOrigin(originHeader) {
-    if (!originHeader || typeof originHeader !== "string") return false;
-    try {
-        return originHeader === getExpectedOrigin();
-    } catch {
-        return false;
-    }
+    return isOriginAllowed(originHeader);
 }
 
-export function getMeriPehchaanRedirectUri() {
-    return `${getAppUrl()}/auth/callback`;
+export function getMeriPehchaanRedirectUri(req) {
+    return `${getAppUrl(req)}/auth/callback`;
 }
 
 export function getMeriPehchaanConfig() {

@@ -57,13 +57,16 @@ const AppUpdatePopup = () => {
 
     return (
         <div
-            className="fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 print:hidden"
+            className="fixed inset-0 z-[75] bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4 print:hidden"
             role="dialog"
             aria-modal="true"
             aria-labelledby="app-update-title"
         >
-            <div className="w-full max-w-md rounded-2xl border border-amber-200/35 bg-[#100622] text-white shadow-2xl overflow-hidden">
-                <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-4 border-b border-white/10">
+            <div className="animate-sheet-up w-full max-w-md rounded-t-[28px] sm:rounded-2xl border-t sm:border border-amber-200/35 bg-[#100622] text-white shadow-2xl overflow-hidden pb-safe sm:pb-0">
+                <div className="sm:hidden pt-3 flex justify-center">
+                    <span className="w-10 h-1 rounded-full bg-white/25" aria-hidden="true" />
+                </div>
+                <div className="flex items-start justify-between gap-3 px-5 pt-4 sm:pt-5 pb-4 border-b border-white/10">
                     <div className="flex items-center gap-3">
                         <Image
                             src={logo}
@@ -91,7 +94,7 @@ const AppUpdatePopup = () => {
                             type="button"
                             onClick={handleDismiss}
                             aria-label="Dismiss update popup"
-                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg text-purple-200 hover:text-white hover:bg-white/10 transition cursor-pointer shrink-0"
+                            className="inline-flex items-center justify-center w-10 h-10 rounded-xl text-purple-200 hover:text-white hover:bg-white/10 transition cursor-pointer shrink-0"
                         >
                             <X className="w-4 h-4" />
                         </button>
@@ -99,7 +102,7 @@ const AppUpdatePopup = () => {
                 </div>
 
                 <div className="px-5 py-4 space-y-3">
-                    <p className="text-xs sm:text-sm text-purple-100/90 leading-relaxed flex items-start gap-2">
+                    <p className="text-sm text-purple-100/90 leading-relaxed flex items-start gap-2">
                         <Smartphone className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
                         <span>
                             A newer Android APK release is ready from the
@@ -122,7 +125,7 @@ const AppUpdatePopup = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         download="LawExplorer.apk"
-                        className="btn-shimmer flex-1 inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-500 text-sm text-white font-bold py-3 px-5 rounded-xl transition whitespace-nowrap"
+                        className="btn-shimmer flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-500 text-sm text-white font-bold py-3 px-5 rounded-xl transition whitespace-nowrap"
                     >
                         <Download className="w-4 h-4 shrink-0" />
                         <span>Download APK</span>
@@ -132,7 +135,7 @@ const AppUpdatePopup = () => {
                         <button
                             type="button"
                             onClick={handleDismiss}
-                            className="px-4 py-3 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-xs sm:text-sm text-purple-100 font-medium transition cursor-pointer whitespace-nowrap"
+                            className="min-h-[48px] px-4 py-3 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-sm text-purple-100 font-medium transition cursor-pointer whitespace-nowrap"
                         >
                             Later
                         </button>

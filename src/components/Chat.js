@@ -4,26 +4,41 @@ import { useRouter } from "next/router";
 import Image from "next/image";
 import { onAuthStateChanged } from "firebase/auth";
 import {
+    AlertTriangle,
+    ArrowRightLeft,
+    ArrowUp,
     Bookmark,
     BookOpen,
+    Briefcase,
     Check,
     Copy,
     Database,
     Download,
     History,
     LogOut,
+    MessageSquareText,
     Mic,
     MicOff,
     PhoneCall,
     Printer,
+    Scale,
     Search,
     ShieldCheck,
+    Smartphone,
     Trash2,
     Volume2,
     VolumeX,
+    Wallet,
     X,
 } from "lucide-react";
 import logo from "../assets/logo_white.svg";
+import constitutionBookImg from "../assets/images/goi_constitution_book_1798049858318.jpg";
+import parliamentImg from "../assets/images/goi_emblem_parliament_1798049163289.jpg";
+import justiceScalesImg from "../assets/images/goi_justice_scales_1798049858480.jpg";
+import rashtrapatiImg from "../assets/images/goi_rashtrapati_twilight_1798049857426.jpg";
+import supremeCourtImg from "../assets/images/goi_supreme_court_1798049165748.jpg";
+import mysorePalaceImg from "../assets/images/india_mysore_palace_1798051200525.jpg";
+import hawaMahalImg from "../assets/images/india_jaipur_hawa_mahal_1798050980880.jpg";
 import {
     promptOpenAI,
     fetchSearchHistory,
@@ -37,7 +52,9 @@ import {
 import {
     CONSTITUTION_PREAMBLE,
     CONSTITUTION_ARTICLES,
+    searchLegalKnowledge,
 } from "@/data/indianConstitution";
+import { findPlainLanguageLaws } from "@/data/plainLanguageLaws";
 import {
     FULL_CONSTITUTION_PARTS,
     CONSTITUTION_SCHEDULES,
@@ -45,35 +62,78 @@ import {
 } from "@/data/constitutionKnowledge";
 import { useLanguage } from "@/context/LanguageContext";
 import LanguageMenu from "@/components/LanguageMenu";
-import { getClientSession, clearClientSession } from "@/utils/auth";
+import { MobileChatNav, openAppHelperSheet } from "@/components/MobileNav";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
+import {
+    getClientSession,
+    saveClientSession,
+    clearClientSession,
+} from "@/utils/auth";
 import {
     auth,
+    FIREBASE_DATABASE_ID,
+    FIREBASE_PROJECT_ID,
     signOutFirebase,
+    ensureUserProfileInFirestore,
+    getUserProfileFromFirestore,
     listHistoryFromFirestore,
     saveHistoryToFirestore,
     deleteHistoryFromFirestore,
     listBookmarksFromFirestore,
     saveBookmarkToFirestore,
     deleteBookmarkFromFirestore,
+    listHelperMessagesFromFirestore,
+    syncLocalDataToFirestore,
 } from "@/lib/firebase";
 
 const QUICK_QUERIES = [
     "Someone stole my phone",
     "Online UPI scam took money",
     "Police arrested my brother",
-    "Landlord not returning deposit",
     "Company not paying salary",
-    "Cheque bounced",
-    "Domestic violence help",
-    "Officer asking for bribe",
+];
+
+const MOBILE_TOPICS = [
+    {
+        label: "Theft / FIR",
+        sub: "Stolen phone, police report",
+        query: "Someone stole my phone",
+        image: justiceScalesImg,
+        alt: "Scales of justice representing Indian criminal law",
+        icon: Smartphone,
+    },
+    {
+        label: "UPI / Cyber Scam",
+        sub: "Online fraud, money recovery",
+        query: "Online UPI scam took money",
+        image: mysorePalaceImg,
+        alt: "Mysore Palace at twilight representing digital India",
+        icon: Wallet,
+    },
+    {
+        label: "Arrest & Bail",
+        sub: "Rights, CrPC 482 / BNSS 528",
+        query: "Police arrested my brother",
+        image: supremeCourtImg,
+        alt: "Supreme Court of India dome representing bail and rights",
+        icon: Scale,
+    },
+    {
+        label: "Salary / Rent",
+        sub: "Unpaid wages, deposit return",
+        query: "Company not paying salary",
+        image: parliamentImg,
+        alt: "Parliament of India representing civil and labour rights",
+        icon: Briefcase,
+    },
 ];
 
 const HELPLINES = [
-    { label: "Emergency", number: "112" },
-    { label: "Cyber Fraud", number: "1930" },
-    { label: "Women", number: "181" },
-    { label: "Childline", number: "1098" },
-    { label: "Consumer", number: "1915" },
+    { label: "Emergency", number: "112", note: "Police, Ambulance & Fire" },
+    { label: "Cyber Fraud", number: "1930", note: "Online & UPI Fraud" },
+    { label: "Women", number: "181", note: "Safety & Distress Support" },
+    { label: "Childline", number: "1098", note: "Child Protection Helpline" },
+    { label: "Consumer", number: "1915", note: "National Consumer Disputes" },
 ];
 
 const SPEECH_LANG_MAP = {
@@ -195,6 +255,7 @@ const Chat = () => {
     const [matchedArticles, setMatchedArticles] = useState([]);
     const [matchedCrimes, setMatchedCrimes] = useState([]);
     const [matchedLoopholes, setMatchedLoopholes] = useState([]);
+    const [lawMeta, setLawMeta] = useState(null);
 
     const [history, setHistory] = useState([]);
     const [historyLoading, setHistoryLoading] = useState(false);
@@ -202,6 +263,7 @@ const Chat = () => {
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [sessionExpired, setSessionExpired] = useState(false);
     const [constitutionFilter, setConstitutionFilter] = useState("");
     const [prompt, setPrompt] = useState({ data: "" });
 
@@ -209,12 +271,19 @@ const Chat = () => {
     const [isListening, setIsListening] = useState(false);
     const [isSpeaking, setIsSpeaking] = useState(false);
     const [vaultOpen, setVaultOpen] = useState(false);
+    const [sosOpen, setSosOpen] = useState(false);
     const [vaultData, setVaultData] = useState(null);
     const [vaultLoading, setVaultLoading] = useState(false);
+    const [firebaseUser, setFirebaseUser] = useState(null);
+    const [syncStatus, setSyncStatus] = useState("");
     const recognitionRef = useRef(null);
 
     const userKey =
-        session?.user?.uid || session?.user?.phone || session?.user?.email || "";
+        firebaseUser?.uid ||
+        session?.user?.uid ||
+        session?.user?.phone ||
+        session?.user?.email ||
+        "";
 
     const loadUserData = useCallback(
         async (key) => {
@@ -229,18 +298,22 @@ const Chat = () => {
 
             try {
                 if (auth.currentUser) {
+                    await ensureUserProfileInFirestore().catch(() => null);
+                    const helperMsgs = readLocalList("lawexplorer_helper_messages");
+                    await syncLocalDataToFirestore({
+                        history: localHistory,
+                        bookmarks: localBookmarks,
+                        helperMessages: helperMsgs,
+                    }).catch(() => null);
+
                     const [remoteHistory, remoteBookmarks] = await Promise.all([
                         listHistoryFromFirestore(),
                         listBookmarksFromFirestore(),
                     ]);
-                    if (Array.isArray(remoteHistory) && remoteHistory.length > 0) {
-                        setHistory(remoteHistory);
-                        writeLocalList(hKey, remoteHistory);
-                    }
-                    if (Array.isArray(remoteBookmarks) && remoteBookmarks.length > 0) {
-                        setBookmarks(remoteBookmarks);
-                        writeLocalList(bKey, remoteBookmarks);
-                    }
+                    setHistory(remoteHistory);
+                    writeLocalList(hKey, remoteHistory);
+                    setBookmarks(remoteBookmarks);
+                    writeLocalList(bKey, remoteBookmarks);
                 } else {
                     const [res, vaultRes] = await Promise.all([
                         fetchSearchHistory(),
@@ -263,22 +336,43 @@ const Chat = () => {
                 }
             } catch (err) {
                 if (err?.response?.status === 401) {
-                    clearClientSession();
-                    router.replace("/login");
+                    if (auth.currentUser) {
+                        try {
+                            const [res, vaultRes] = await Promise.all([
+                                fetchSearchHistory({ forceRefresh: true }),
+                                fetchUserVault({ forceRefresh: true }).catch(() => null),
+                            ]);
+                            if (Array.isArray(res?.history) && res.history.length > 0) {
+                                setHistory(res.history);
+                                writeLocalList(hKey, res.history);
+                            }
+                            if (vaultRes?.vault) {
+                                setVaultData(vaultRes.vault);
+                            }
+                            return;
+                        } catch {
+                            setSessionExpired(true);
+                            return;
+                        }
+                    }
+                    setSessionExpired(true);
                     return;
                 }
             } finally {
                 setHistoryLoading(false);
             }
         },
-        [router],
+        [],
     );
 
     useEffect(() => {
+        if (!router.isReady) return;
         const current = getClientSession();
         if (!current?.token) {
             setAuthChecked(true);
-            router.replace("/login");
+            if (router.pathname !== "/login") {
+                router.replace("/login").catch(() => {});
+            }
             return;
         }
         setSession(current);
@@ -287,18 +381,39 @@ const Chat = () => {
         const initialKey =
             current.user?.uid || current.user?.phone || current.user?.email || "";
 
-        if (current.user?.provider === "google") {
-            let loaded = false;
-            const unsub = onAuthStateChanged(auth, (fbUser) => {
-                if (!loaded) {
-                    loaded = true;
-                    loadUserData(fbUser?.uid || initialKey);
+        let initialNonFirebaseLoaded = false;
+        const unsub = onAuthStateChanged(auth, async (fbUser) => {
+            setFirebaseUser(fbUser || null);
+            if (fbUser?.uid) {
+                try {
+                    const freshToken = await fbUser.getIdToken();
+                    if (freshToken) {
+                        const updatedUser = {
+                            ...(current.user || {}),
+                            uid: fbUser.uid,
+                            name: fbUser.displayName || current.user?.name || "Citizen",
+                            email: fbUser.email || current.user?.email || "",
+                            photoURL: fbUser.photoURL || current.user?.photoURL || "",
+                            provider: "google",
+                        };
+                        saveClientSession(freshToken, updatedUser);
+                        setSession({ token: freshToken, user: updatedUser });
+                        setSessionExpired(false);
+                    }
+                } catch {
+                    // Keep existing session token until explicit retry
                 }
-            });
-            return () => unsub();
-        } else {
-            loadUserData(initialKey);
-        }
+                loadUserData(fbUser.uid);
+            } else if (
+                current.user?.provider !== "google" &&
+                !initialNonFirebaseLoaded
+            ) {
+                initialNonFirebaseLoaded = true;
+                loadUserData(initialKey);
+            }
+        });
+
+        return () => unsub();
     }, [router, loadUserData]);
 
     useEffect(() => {
@@ -326,21 +441,90 @@ const Chat = () => {
         await signOutFirebase();
         clearClientSession();
         setSession(null);
-        router.replace("/login");
+        router.replace("/login").catch(() => {});
     };
 
     const handleOpenVault = async () => {
         setVaultOpen(true);
         setVaultLoading(true);
+        setSyncStatus("");
         try {
-            const res = await fetchUserVault();
-            if (res?.vault) {
-                setVaultData(res.vault);
+            if (auth.currentUser) {
+                const [profile, fbHistory, fbBookmarks, fbHelper] =
+                    await Promise.all([
+                        getUserProfileFromFirestore().catch(() => null),
+                        listHistoryFromFirestore(),
+                        listBookmarksFromFirestore(),
+                        listHelperMessagesFromFirestore().catch(() => []),
+                    ]);
+                setHistory(fbHistory);
+                setBookmarks(fbBookmarks);
+                setVaultData({
+                    storageBackend: "Firebase Firestore",
+                    projectId: FIREBASE_PROJECT_ID,
+                    databaseId: FIREBASE_DATABASE_ID,
+                    tableName:
+                        profile?.privateTableName ||
+                        session?.user?.tableName ||
+                        `user_${auth.currentUser.uid.slice(0, 8)}`,
+                    profile: {
+                        name:
+                            profile?.displayName ||
+                            auth.currentUser.displayName ||
+                            session?.user?.name ||
+                            "Citizen",
+                        provider: profile?.provider || "google",
+                        email: profile?.email || auth.currentUser.email || "",
+                        preferredLang: profile?.preferredLang || lang,
+                        totalSearches:
+                            profile?.totalSearches ?? fbHistory.length,
+                        uid: auth.currentUser.uid,
+                    },
+                    counts: {
+                        searchHistory: fbHistory.length,
+                        bookmarks: fbBookmarks.length,
+                        helperMessages: fbHelper.length,
+                    },
+                    searchHistory: fbHistory,
+                    bookmarks: fbBookmarks,
+                    helperMessages: fbHelper,
+                });
+            } else {
+                const res = await fetchUserVault();
+                if (res?.vault) {
+                    setVaultData(res.vault);
+                }
             }
         } catch {
             // Fall back to current user's local records only
         } finally {
             setVaultLoading(false);
+        }
+    };
+
+    const handleGoogleCloudConnect = async (googleSession) => {
+        try {
+            setSyncStatus("Syncing your data to Firebase Firestore...");
+            const currentHistory = [...history];
+            const currentBookmarks = [...bookmarks];
+            const helperMsgs = readLocalList("lawexplorer_helper_messages");
+
+            if (googleSession?.token && googleSession?.user) {
+                saveClientSession(googleSession.token, googleSession.user);
+                setSession(googleSession);
+            }
+
+            const stats = await syncLocalDataToFirestore({
+                history: currentHistory,
+                bookmarks: currentBookmarks,
+                helperMessages: helperMsgs,
+            });
+            setSyncStatus(
+                `Synced to Firebase (${stats.syncedHistory} searches, ${stats.syncedBookmarks} bookmarks, ${stats.syncedMessages} guide messages).`,
+            );
+            await handleOpenVault();
+        } catch (err) {
+            setSyncStatus(err?.message || "Could not complete Firebase sync.");
         }
     };
 
@@ -369,11 +553,34 @@ const Chat = () => {
         setActiveTab("search");
         setPrompt({ data: item.query || "" });
         setResponse(item.response || "");
-        setMatchedPlainLaws(item.matched_plain_laws || []);
-        setMatchedArticles(item.matched_articles || []);
-        setMatchedCrimes(item.matched_crimes || []);
-        setMatchedLoopholes(item.matched_loopholes || []);
+
+        const hasInlineMatches =
+            (item.matched_plain_laws && item.matched_plain_laws.length > 0) ||
+            (item.matched_articles && item.matched_articles.length > 0) ||
+            (item.matched_crimes && item.matched_crimes.length > 0);
+
+        if (hasInlineMatches) {
+            setMatchedPlainLaws(item.matched_plain_laws || []);
+            setMatchedArticles(item.matched_articles || []);
+            setMatchedCrimes(item.matched_crimes || []);
+            setMatchedLoopholes(item.matched_loopholes || []);
+        } else if (item.query) {
+            const plain = findPlainLanguageLaws(item.query);
+            const { articles, crimes, loopholes } = searchLegalKnowledge(
+                item.query,
+            );
+            setMatchedPlainLaws(plain.slice(0, 3));
+            setMatchedArticles(articles.slice(0, 4));
+            setMatchedCrimes(crimes.slice(0, 4));
+            setMatchedLoopholes(loopholes.slice(0, 3));
+        } else {
+            setMatchedPlainLaws([]);
+            setMatchedArticles([]);
+            setMatchedCrimes([]);
+            setMatchedLoopholes([]);
+        }
         setError("");
+        setLawMeta(null);
     };
 
     const handleDeleteHistory = async (e, id) => {
@@ -557,8 +764,8 @@ const Chat = () => {
 
         setLoading(true);
         setError("");
-        try {
-            const result = await promptOpenAI(cleanQuery, lang);
+        setSessionExpired(false);
+        const applySearchResult = (result) => {
             const plain = result.matchedPlainLaws || [];
             const arts = result.matchedArticles || [];
             const crimes = result.matchedCrimes || [];
@@ -569,16 +776,32 @@ const Chat = () => {
             setMatchedArticles(arts);
             setMatchedCrimes(crimes);
             setMatchedLoopholes(loops);
+            setLawMeta({
+                aiUsed: Boolean(result.aiUsed),
+                modelUsed: result.modelUsed || "",
+                source: result.source || "",
+                directMatch: Boolean(result.directMatch),
+                totalMatches: result.totalMatches || 0,
+                crosswalk: Array.isArray(result.crosswalk)
+                    ? result.crosswalk
+                    : [],
+                guide: result.lawBookGuide || null,
+            });
 
-            const entry = result.historyEntry || {
-                id: `h_${Date.now()}`,
+            const entry = {
+                ...(result.historyEntry || {}),
+                id: result.historyEntry?.id || `h_${Date.now()}`,
                 query: cleanQuery,
+                lang,
+                source: result.source || "lawexplorer",
                 law_title:
+                    result.historyEntry?.law_title ||
                     plain[0]?.title ||
                     crimes[0]?.crime ||
                     arts[0]?.title ||
                     "General Indian Law Guidance",
                 law_section:
+                    result.historyEntry?.law_section ||
                     plain[0]?.law ||
                     crimes[0]?.sections ||
                     arts[0]?.article ||
@@ -588,7 +811,8 @@ const Chat = () => {
                 matched_articles: arts,
                 matched_crimes: crimes,
                 matched_loopholes: loops,
-                created_at: new Date().toISOString(),
+                created_at:
+                    result.historyEntry?.created_at || new Date().toISOString(),
             };
 
             setHistory((prev) => {
@@ -603,10 +827,36 @@ const Chat = () => {
             if (auth.currentUser) {
                 saveHistoryToFirestore(entry).catch(() => null);
             }
+        };
+
+        try {
+            const result = await promptOpenAI(cleanQuery, lang);
+            applySearchResult(result);
         } catch (err) {
             if (err?.response?.status === 401) {
-                clearClientSession();
-                router.replace("/login");
+                if (auth.currentUser) {
+                    try {
+                        const retryResult = await promptOpenAI(
+                            cleanQuery,
+                            lang,
+                            { forceRefresh: true },
+                        );
+                        applySearchResult(retryResult);
+                        return;
+                    } catch (retryErr) {
+                        if (retryErr?.response?.status !== 401) {
+                            setError(
+                                retryErr?.response?.data?.message ||
+                                    "Unable to fetch law details right now. Please try again.",
+                            );
+                            return;
+                        }
+                    }
+                }
+                setSessionExpired(true);
+                setError(
+                    "Your sign-in session expired. Please sign in again to continue searching.",
+                );
                 return;
             }
             setError(
@@ -672,122 +922,324 @@ const Chat = () => {
         );
     }
 
+    const renderSavedPanel = () => (
+        <div className="bg-[#0d061d] border border-purple-400/20 rounded-2xl lg:rounded-xl p-4 h-fit">
+            <div className="flex items-center gap-1 p-1 bg-[#160a30] border border-purple-400/20 rounded-xl lg:rounded-lg mb-3">
+                <button
+                    type="button"
+                    onClick={() => setSidebarTab("history")}
+                    className={`flex-1 flex items-center justify-center gap-1.5 min-h-[40px] lg:min-h-0 py-1.5 rounded-lg lg:rounded-md text-xs font-semibold transition cursor-pointer ${
+                        sidebarTab === "history"
+                            ? "bg-[#8233A8] text-white"
+                            : "text-purple-200 hover:text-white"
+                    }`}
+                >
+                    <History className="w-3.5 h-3.5" />
+                    History ({history.length})
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setSidebarTab("bookmarks")}
+                    className={`flex-1 flex items-center justify-center gap-1.5 min-h-[40px] lg:min-h-0 py-1.5 rounded-lg lg:rounded-md text-xs font-semibold transition cursor-pointer ${
+                        sidebarTab === "bookmarks"
+                            ? "bg-[#8233A8] text-white"
+                            : "text-purple-200 hover:text-white"
+                    }`}
+                >
+                    <Bookmark className="w-3.5 h-3.5" />
+                    Saved ({bookmarks.length})
+                </button>
+            </div>
+
+            {sidebarTab === "history" ? (
+                <>
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-purple-400/15">
+                        <h2 className="font-semibold text-purple-200 text-xs">
+                            Saved Search History
+                        </h2>
+                        {history.length > 0 && (
+                            <button
+                                type="button"
+                                onClick={handleClearHistory}
+                                className="text-xs text-red-300 hover:text-red-200 underline min-h-[32px] px-1 cursor-pointer"
+                            >
+                                Clear All
+                            </button>
+                        )}
+                    </div>
+
+                    {historyLoading && history.length === 0 ? (
+                        <p className="text-xs text-gray-400 py-4">
+                            Loading history...
+                        </p>
+                    ) : history.length === 0 ? (
+                        <p className="text-xs text-gray-400 py-4 leading-relaxed">
+                            Your searches are saved here automatically so you can review the law anytime.
+                        </p>
+                    ) : (
+                        <ul className="divide-y divide-purple-400/10 lg:max-h-[65vh] lg:overflow-y-auto mt-1">
+                            {history.map((item) => (
+                                <li
+                                    key={item.id}
+                                    onClick={() => restoreHistoryItem(item)}
+                                    className="py-3 px-2 rounded-lg hover:bg-[#1a0c36] active:bg-[#1a0c36] cursor-pointer transition"
+                                >
+                                    <div className="flex items-start justify-between gap-2">
+                                        <p className="text-sm font-semibold text-white line-clamp-2">
+                                            {item.query}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            aria-label="Delete search"
+                                            onClick={(e) =>
+                                                handleDeleteHistory(e, item.id)
+                                            }
+                                            className="text-gray-400 hover:text-red-300 shrink-0 min-w-[36px] min-h-[36px] -mr-1.5 -mt-1.5 flex items-center justify-center rounded-lg cursor-pointer"
+                                        >
+                                            <Trash2 className="w-4 h-4 lg:w-3.5 lg:h-3.5" />
+                                        </button>
+                                    </div>
+                                    {item.law_section && (
+                                        <div className="text-xs text-purple-300 mt-1 line-clamp-1">
+                                            {item.law_section}
+                                        </div>
+                                    )}
+                                    <div className="text-[11px] text-gray-400 mt-1 tabular-nums">
+                                        {formatDateTime(item.created_at)}
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </>
+            ) : (
+                <>
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-purple-400/15">
+                        <h2 className="font-semibold text-purple-200 text-xs">
+                            Bookmarked Laws
+                        </h2>
+                    </div>
+                    {bookmarks.length === 0 ? (
+                        <p className="text-xs text-gray-400 py-4 leading-relaxed">
+                            Tap the bookmark icon on any law summary or Constitution article to save it here.
+                        </p>
+                    ) : (
+                        <ul className="divide-y divide-purple-400/10 lg:max-h-[65vh] lg:overflow-y-auto mt-1">
+                            {bookmarks.map((b) => (
+                                <li
+                                    key={b.id}
+                                    onClick={() => {
+                                        setActiveTab("search");
+                                        setPrompt({ data: b.title });
+                                        runSearch(b.title);
+                                    }}
+                                    className="py-3 px-2 rounded-lg hover:bg-[#1a0c36] active:bg-[#1a0c36] cursor-pointer transition"
+                                >
+                                    <div className="flex items-start justify-between gap-2">
+                                        <p className="text-sm font-semibold text-amber-200 line-clamp-2">
+                                            {b.title}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            aria-label="Remove bookmark"
+                                            onClick={(e) =>
+                                                handleDeleteBookmark(e, b.id)
+                                            }
+                                            className="text-gray-400 hover:text-red-300 shrink-0 min-w-[36px] min-h-[36px] -mr-1.5 -mt-1.5 flex items-center justify-center rounded-lg cursor-pointer"
+                                        >
+                                            <Trash2 className="w-4 h-4 lg:w-3.5 lg:h-3.5" />
+                                        </button>
+                                    </div>
+                                    {b.section && (
+                                        <div className="text-xs text-purple-300 mt-1 line-clamp-1">
+                                            {b.section}
+                                        </div>
+                                    )}
+                                    {b.summary && (
+                                        <p className="text-xs text-gray-300 mt-1 line-clamp-2">
+                                            {b.summary}
+                                        </p>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </>
+            )}
+            <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between text-[11px] text-white/50">
+                <button
+                    type="button"
+                    onClick={handleExportVault}
+                    className="inline-flex items-center gap-1 hover:text-[#E8C98A] transition cursor-pointer"
+                >
+                    <Download className="w-3 h-3" />
+                    Export backup
+                </button>
+                <button
+                    type="button"
+                    onClick={handleOpenVault}
+                    className="hover:text-[#E8C98A] transition cursor-pointer"
+                >
+                    Account data
+                </button>
+            </div>
+        </div>
+    );
+
+    const hasSearchResults =
+        Boolean(response) ||
+        matchedPlainLaws.length > 0 ||
+        matchedCrimes.length > 0 ||
+        matchedLoopholes.length > 0 ||
+        matchedArticles.length > 0;
+
     return (
-        <div className="min-h-screen bg-[#060211] text-white flex flex-col">
-            {/* Header */}
-            <header className="animate-gradient-bg border-b border-purple-400/20 py-4 px-4 sm:px-6 print:hidden">
-                <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-4">
-                    <Link href="/" className="flex flex-row items-center shrink-0">
+        <div className="min-h-[100dvh] bg-[#05020C] lg:bg-[#060211] text-white flex flex-col">
+            {/* Compact Sticky Mobile Header (< lg) */}
+            <header className="lg:hidden sticky top-0 z-30 h-14 px-3.5 flex items-center justify-between gap-2 border-b border-white/10 bg-[#080414]/92 backdrop-blur-xl print:hidden">
+                <Link href="/" className="flex items-center gap-2 min-w-0 shrink">
+                    <Image
+                        src={logo}
+                        alt="lawExplorer logo"
+                        className="h-7 w-7 shrink-0"
+                    />
+                    <span className="brand-title-fancy text-[15px] truncate">
+                        {t.brand}
+                    </span>
+                </Link>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                        type="button"
+                        onClick={() => setSosOpen(true)}
+                        aria-label="Open emergency helplines"
+                        className="inline-flex items-center gap-1 h-9 px-2.5 rounded-xl bg-[#E8C98A]/12 border border-[#E8C98A]/35 text-[#E8C98A] text-[11px] font-bold tracking-wide active:scale-95 transition cursor-pointer"
+                    >
+                        <PhoneCall className="w-3.5 h-3.5" />
+                        <span>SOS</span>
+                    </button>
+                    <LanguageMenu compact />
+                    <button
+                        type="button"
+                        onClick={handleSignOut}
+                        aria-label="Sign out"
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-[#140c28] border border-white/12 text-white/80 active:bg-red-900/50 transition cursor-pointer"
+                    >
+                        <LogOut className="w-4 h-4" />
+                    </button>
+                </div>
+            </header>
+
+            {/* Desktop Header (lg+) — Clean & Focused */}
+            <header className="hidden lg:block bg-[#080414]/95 border-b border-white/10 py-3.5 px-6 print:hidden">
+                <div className="max-w-7xl mx-auto flex flex-row items-center justify-between gap-4">
+                    <Link href="/" className="flex flex-row items-center gap-3 shrink-0 group">
                         <Image
                             src={logo}
                             alt="lawExplorer logo"
-                            className="h-10 w-10 animate-float-slow shrink-0"
+                            className="h-9 w-9 shrink-0 transition-transform duration-300 group-hover:scale-105"
                         />
-                        <div className="flex flex-col pl-3 text-white">
-                            <div className="font-display font-bold text-xl tracking-wide bg-gradient-to-r from-amber-200 via-white to-purple-200 bg-clip-text text-transparent whitespace-nowrap">
+                        <div className="flex flex-col leading-tight">
+                            <span className="brand-title-fancy text-xl whitespace-nowrap">
                                 {t.brand}
-                            </div>
-                            <div className="text-[11px] text-purple-200/85 whitespace-nowrap">
-                                {t.chatSubtitle}
-                            </div>
+                            </span>
+                            <span className="text-[10px] uppercase tracking-[0.2em] text-[#E8C98A]/75 whitespace-nowrap">
+                                Indian Legal Companion
+                            </span>
                         </div>
                     </Link>
 
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                        <div className="flex items-center gap-1 p-1 bg-[#14082b]/80 border border-purple-400/20 rounded-lg">
+                    <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-1 p-1 bg-[#120926] border border-white/10 rounded-xl">
                             <button
                                 type="button"
                                 onClick={() => setActiveTab("search")}
-                                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0 ${
+                                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold transition whitespace-nowrap shrink-0 cursor-pointer ${
                                     activeTab === "search"
-                                        ? "bg-[#8233A8] text-white"
-                                        : "text-purple-200 hover:text-white hover:bg-[#2a124d]"
+                                        ? "bg-[#E8C98A] text-[#0b0614]"
+                                        : "text-white/75 hover:text-white"
                                 }`}
                             >
                                 <Search className="w-3.5 h-3.5" />
-                                {t.tabSearch}
+                                Ask a Law
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setActiveTab("constitution")}
-                                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0 ${
+                                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold transition whitespace-nowrap shrink-0 cursor-pointer ${
                                     activeTab === "constitution"
-                                        ? "bg-[#8233A8] text-white"
-                                        : "text-purple-200 hover:text-white hover:bg-[#2a124d]"
+                                        ? "bg-[#E8C98A] text-[#0b0614]"
+                                        : "text-white/75 hover:text-white"
                                 }`}
                             >
                                 <BookOpen className="w-3.5 h-3.5" />
-                                {t.tabConstitution}
+                                Articles
                             </button>
                         </div>
 
                         <LanguageMenu compact />
 
-                        <div className="flex items-center gap-2 pl-2 border-l border-purple-400/25">
-                            <button
-                                type="button"
-                                onClick={handleOpenVault}
-                                className="flex items-center gap-1.5 text-xs bg-[#180a33] hover:bg-[#2b1256] border border-amber-300/35 text-amber-200 px-3 py-2 rounded-lg transition whitespace-nowrap shrink-0"
-                            >
-                                <Database className="w-3.5 h-3.5" />
-                                My Data
-                            </button>
-                            <span className="text-xs text-purple-100 hidden sm:inline max-w-[130px] truncate">
-                                {session.user?.name || session.user?.phone || session.user?.email}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={handleSignOut}
-                                className="flex items-center gap-1.5 text-xs bg-transparent hover:bg-red-900/40 border border-purple-400/35 text-purple-100 px-3 py-2 rounded-lg transition whitespace-nowrap shrink-0"
-                            >
-                                <LogOut className="w-3.5 h-3.5" />
-                                Sign Out
-                            </button>
-                        </div>
+                        <button
+                            type="button"
+                            onClick={handleSignOut}
+                            className="flex items-center gap-1.5 text-xs font-medium bg-white/[0.04] hover:bg-red-950/60 border border-white/12 text-white/85 px-3.5 py-2.5 rounded-xl transition whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                            <LogOut className="w-3.5 h-3.5" />
+                            Sign Out
+                        </button>
                     </div>
                 </div>
             </header>
 
-            {/* Emergency Helplines Bar */}
-            <div className="border-b border-purple-400/15 bg-[#0c051c] px-4 py-2 print:hidden">
-                <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center sm:justify-between gap-x-5 gap-y-1 text-xs text-purple-200/85">
-                    <span className="flex items-center gap-1.5 text-amber-200 font-medium">
-                        <PhoneCall className="w-3.5 h-3.5" />
-                        India Citizen Helplines
-                    </span>
-                    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 tabular-nums">
-                        {HELPLINES.map((h) => (
-                            <span key={h.number} className="whitespace-nowrap">
-                                <span className="text-purple-200/75">{h.label}:</span>{" "}
-                                <a
-                                    href={`tel:${h.number}`}
-                                    className="font-semibold text-white hover:text-amber-200 transition-colors"
-                                >
-                                    {h.number}
-                                </a>
-                            </span>
-                        ))}
-                    </div>
-                </div>
-            </div>
+            {/* Spacer intentionally clean — emergency helplines live in the quiet footer below */}
 
             {/* Main Content */}
-            <div className="flex-1 max-w-7xl w-full mx-auto px-4 pb-16 pt-6 grid grid-cols-1 lg:grid-cols-[1fr_330px] gap-6">
+            <div
+                className={`flex-1 max-w-7xl w-full mx-auto px-4 lg:pb-16 pt-4 lg:pt-6 grid grid-cols-1 lg:grid-cols-[1fr_330px] gap-6 ${
+                    activeTab === "search"
+                        ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
+                        : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
+                }`}
+            >
                 <main className="min-w-0">
-                    {activeTab === "search" ? (
-                        <div className="flex flex-col gap-6">
-                            <form onSubmit={handleClick} className="w-full print:hidden">
+                    {activeTab === "constitution" ? null : activeTab === "saved" ? (
+                        <div className="lg:hidden space-y-4">
+                            <div className="relative h-32 w-full rounded-2xl overflow-hidden border border-white/15 shadow-xl">
+                                <Image
+                                    src={hawaMahalImg}
+                                    alt="Hawa Mahal in Jaipur, Rajasthan"
+                                    fill
+                                    sizes="100vw"
+                                    className="object-cover object-center"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-[#05020C] via-[#05020C]/55 to-transparent" />
+                                <div className="absolute inset-x-0 bottom-0 p-4">
+                                    <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#E8C98A]">
+                                        Personal Library
+                                    </div>
+                                    <div className="font-editorial text-xl font-bold text-white leading-tight">
+                                        Saved Laws &amp; History
+                                    </div>
+                                </div>
+                            </div>
+                            {renderSavedPanel()}
+                        </div>
+                    ) : null}
+                    {activeTab !== "constitution" ? (
+                        <div className={activeTab === "saved" ? "hidden lg:flex lg:flex-col lg:gap-6" : "flex flex-col gap-5 sm:gap-6"}>
+                            {/* Desktop Search Form (lg+) */}
+                            <form onSubmit={handleClick} className="hidden lg:block w-full print:hidden">
                                 <label
                                     htmlFor="law-query"
-                                    className="block text-sm text-purple-200/90 mb-2"
+                                    className="block text-sm text-purple-200/90 mb-2 leading-snug"
                                 >
                                     Describe your problem in simple words — get the exact Indian law, punishment, and practical next steps.
                                 </label>
-                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center bg-[#0f0622] p-2 rounded-xl border border-purple-400/25 gap-2 shadow-lg">
+                                <div className="flex flex-row items-center bg-[#0f0622] p-2 rounded-xl border border-purple-400/25 gap-2 shadow-lg">
                                     <textarea
                                         id="law-query"
                                         rows={2}
-                                        className="appearance-none bg-[#1a0c36] border border-purple-400/20 w-full py-3 px-4 rounded-lg text-white leading-snug focus:outline-none focus:border-amber-300 transition-colors"
+                                        className="appearance-none bg-[#1a0c36] border border-purple-400/20 w-full py-3 px-4 rounded-lg text-sm text-white leading-snug min-h-[68px] focus:outline-none focus:border-amber-300 transition-colors"
                                         placeholder="e.g., someone stole my phone, online scam took my money, police arrested my brother..."
                                         onChange={handleChange}
                                         name="data"
@@ -799,7 +1251,7 @@ const Chat = () => {
                                             onClick={handleVoiceInput}
                                             title={isListening ? "Stop voice input" : "Speak your question"}
                                             aria-label={isListening ? "Stop voice input" : "Speak your question"}
-                                            className={`p-3 rounded-lg border transition shrink-0 ${
+                                            className={`inline-flex items-center justify-center p-3 rounded-lg border transition shrink-0 cursor-pointer ${
                                                 isListening
                                                     ? "bg-red-600/80 border-red-400 text-white"
                                                     : "bg-[#1e0f3d] border-purple-400/30 text-purple-200 hover:text-white hover:bg-[#321863]"
@@ -814,16 +1266,16 @@ const Chat = () => {
                                         <button
                                             type="submit"
                                             disabled={loading}
-                                            className="btn-shimmer bg-[#8233A8] hover:bg-[#9b44c4] disabled:opacity-50 text-white font-bold px-5 py-3 rounded-lg cursor-pointer whitespace-nowrap flex-1 sm:flex-initial transition"
+                                            className="btn-shimmer bg-[#E8C98A] hover:bg-[#f2d9a4] disabled:opacity-50 text-[#0b0614] font-bold text-sm px-6 py-3 rounded-xl cursor-pointer whitespace-nowrap transition"
                                         >
-                                            {loading ? t.analyzing : t.askAdvocate}
+                                            {loading ? "Searching..." : "Search Law"}
                                         </button>
                                     </div>
                                 </div>
                             </form>
 
-                            {/* Quick everyday search buttons */}
-                            <div className="flex flex-wrap gap-2 print:hidden">
+                            {/* Desktop Quick Suggestions — 4 clean single-row options */}
+                            <div className="hidden lg:flex flex-wrap gap-2 print:hidden">
                                 {QUICK_QUERIES.map((q) => (
                                     <button
                                         key={q}
@@ -832,16 +1284,135 @@ const Chat = () => {
                                             setPrompt({ data: q });
                                             runSearch(q);
                                         }}
-                                        className="text-xs bg-[#14082b] hover:bg-[#6d298f] border border-purple-400/25 text-purple-100 px-3 py-1.5 rounded-md transition"
+                                        className="text-xs bg-white/[0.04] hover:bg-[#E8C98A]/15 border border-white/12 hover:border-[#E8C98A]/35 text-white/80 hover:text-[#F2DFB4] px-3.5 py-1.5 rounded-full transition cursor-pointer"
                                     >
                                         {q}
                                     </button>
                                 ))}
                             </div>
 
-                            {error && (
-                                <div className="bg-red-950/50 border border-red-500/40 text-red-200 px-4 py-3 rounded-lg text-sm">
-                                    {error}
+                            {/* Mobile Photo Hero & 2x2 Real-Photo Topic Cards (< lg) */}
+                            {!hasSearchResults && !loading && (
+                                <section className="lg:hidden pt-1 pb-2 space-y-3.5">
+                                    <div className="relative h-48 w-full rounded-[24px] overflow-hidden border border-white/15 shadow-2xl">
+                                        <Image
+                                            src={rashtrapatiImg}
+                                            alt="Rashtrapati Bhavan and Kartavya Path in New Delhi at twilight"
+                                            fill
+                                            sizes="100vw"
+                                            priority
+                                            className="object-cover object-center"
+                                        />
+                                        <div
+                                            aria-hidden="true"
+                                            className="absolute inset-0 bg-gradient-to-t from-[#05020C] via-[#05020C]/45 to-[#05020C]/15"
+                                        />
+                                        <div className="absolute inset-x-0 bottom-0 p-4 space-y-1">
+                                            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#E8C98A]">
+                                                <span className="w-4 h-px bg-[#E8C98A]" />
+                                                <span>Constitution &amp; Central Acts</span>
+                                            </div>
+                                            <h1 className="font-editorial text-[1.55rem] leading-[1.12] font-bold text-white">
+                                                Know your rights in plain words.
+                                            </h1>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid grid-cols-2 gap-3">
+                                        {MOBILE_TOPICS.map((topic) => {
+                                            const Icon = topic.icon;
+                                            return (
+                                                <button
+                                                    key={topic.label}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setPrompt({ data: topic.query });
+                                                        runSearch(topic.query);
+                                                    }}
+                                                    className="relative h-36 rounded-2xl overflow-hidden border border-white/15 text-left active:scale-[0.98] transition shadow-lg cursor-pointer group"
+                                                >
+                                                    <Image
+                                                        src={topic.image}
+                                                        alt={topic.alt}
+                                                        fill
+                                                        sizes="50vw"
+                                                        className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                                                    />
+                                                    <div
+                                                        aria-hidden="true"
+                                                        className="absolute inset-0 bg-gradient-to-t from-[#05020C]/95 via-[#05020C]/48 to-[#05020C]/15"
+                                                    />
+                                                    <div className="relative z-10 h-full p-3.5 flex flex-col justify-between">
+                                                        <div className="w-8 h-8 rounded-xl bg-[#0b0614]/70 backdrop-blur-md border border-[#E8C98A]/35 flex items-center justify-center text-[#E8C98A]">
+                                                            <Icon className="w-4 h-4" />
+                                                        </div>
+                                                        <div>
+                                                            <div className="text-sm font-bold text-white leading-tight drop-shadow">
+                                                                {topic.label}
+                                                            </div>
+                                                            <div className="text-[11px] text-white/75 mt-0.5 leading-snug">
+                                                                {topic.sub}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </section>
+                            )}
+
+                            {loading && (
+                                <div className="rounded-2xl border border-[#E8C98A]/25 bg-[#100920]/90 p-5 flex items-center gap-3 text-sm text-[#F2DFB4]">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-[#E8C98A] animate-pulse shrink-0" />
+                                    <span>Searching Constitution &amp; Central Acts...</span>
+                                </div>
+                            )}
+
+                            {(error || sessionExpired) && (
+                                <div className="bg-red-950/55 border border-red-400/40 text-red-100 px-4 py-3.5 rounded-2xl text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div className="flex items-start gap-2.5">
+                                        <AlertTriangle className="w-4 h-4 text-red-300 shrink-0 mt-0.5" />
+                                        <span>
+                                            {error ||
+                                                "Your sign-in session expired. Please sign in again to continue searching."}
+                                        </span>
+                                    </div>
+                                    {sessionExpired && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                clearClientSession();
+                                                router.push("/login");
+                                            }}
+                                            className="shrink-0 min-h-[40px] px-4 rounded-xl bg-white text-neutral-950 font-semibold text-xs hover:bg-neutral-100 transition cursor-pointer"
+                                        >
+                                            Sign In Again
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Updated IPC/CrPC/IEA Mapping Note (only shown when relevant) */}
+                            {lawMeta?.crosswalk?.length > 0 && hasSearchResults && (
+                                <div className="rounded-xl border border-[#E8C98A]/30 bg-[#160f24] px-4 py-2.5 flex items-start gap-2.5 text-xs text-[#F2DFB4]">
+                                    <ArrowRightLeft className="w-4 h-4 text-[#E8C98A] shrink-0 mt-0.5" />
+                                    <div className="space-y-0.5 min-w-0">
+                                        <div className="font-semibold text-[#E8C98A]">
+                                            Updated Law Mapping
+                                        </div>
+                                        <div className="text-white/80 leading-relaxed">
+                                            {lawMeta.crosswalk
+                                                .slice(0, 3)
+                                                .map((c) =>
+                                                    typeof c === "string"
+                                                        ? c
+                                                        : c.label ||
+                                                          `${c.oldAct || ""} ${c.oldSection || ""} → ${c.newAct || ""} ${c.newSection || ""}`,
+                                                )
+                                                .join(" · ")}
+                                        </div>
+                                    </div>
                                 </div>
                             )}
 
@@ -878,7 +1449,7 @@ const Chat = () => {
                                                                 })
                                                             }
                                                             aria-label={saved ? "Remove bookmark" : "Save law bookmark"}
-                                                            className={`p-2 rounded-lg border transition shrink-0 print:hidden ${
+                                                            className={`inline-flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-2 rounded-xl sm:rounded-lg border transition shrink-0 cursor-pointer print:hidden ${
                                                                 saved
                                                                     ? "bg-amber-400/15 border-amber-300/60 text-amber-200"
                                                                     : "bg-transparent border-purple-400/25 text-purple-200 hover:text-white hover:border-purple-300/50"
@@ -920,33 +1491,33 @@ const Chat = () => {
 
                             {/* Full formatted Advocate Response */}
                             {response && (
-                                <div className="bg-[#110822] border border-purple-400/30 rounded-xl p-6 space-y-4">
-                                    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-purple-400/20">
-                                        <h2 className="font-editorial text-xl font-bold text-purple-200">
+                                <div className="bg-[#110822] border border-purple-400/30 rounded-2xl sm:rounded-xl p-4 sm:p-6 space-y-4">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-purple-400/20">
+                                        <h2 className="font-editorial text-lg sm:text-xl font-bold text-purple-200">
                                             {t.analysisHeading}
                                         </h2>
                                         <div className="flex items-center gap-2 print:hidden">
                                             <button
                                                 type="button"
                                                 onClick={handleReadAloud}
-                                                className="flex items-center gap-1.5 text-xs bg-[#1e0f3d] hover:bg-[#321863] border border-purple-400/30 text-purple-100 px-3 py-1.5 rounded-md transition whitespace-nowrap"
+                                                className="flex items-center gap-1.5 text-xs bg-white/[0.05] hover:bg-white/10 border border-white/12 text-white/85 px-3 min-h-[36px] sm:min-h-0 sm:py-1.5 rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer"
                                             >
                                                 {isSpeaking ? (
                                                     <>
-                                                        <VolumeX className="w-3.5 h-3.5" />
-                                                        Stop Audio
+                                                        <VolumeX className="w-3.5 h-3.5 text-[#E8C98A]" />
+                                                        Stop
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <Volume2 className="w-3.5 h-3.5" />
-                                                        Read Aloud
+                                                        <Volume2 className="w-3.5 h-3.5 text-[#E8C98A]" />
+                                                        Listen
                                                     </>
                                                 )}
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={handleCopyAnswer}
-                                                className="flex items-center gap-1.5 text-xs bg-[#1e0f3d] hover:bg-[#321863] border border-purple-400/30 text-purple-100 px-3 py-1.5 rounded-md transition whitespace-nowrap"
+                                                className="flex items-center gap-1.5 text-xs bg-white/[0.05] hover:bg-white/10 border border-white/12 text-white/85 px-3 min-h-[36px] sm:min-h-0 sm:py-1.5 rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer"
                                             >
                                                 {copied ? (
                                                     <>
@@ -955,18 +1526,10 @@ const Chat = () => {
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <Copy className="w-3.5 h-3.5" />
+                                                        <Copy className="w-3.5 h-3.5 text-[#E8C98A]" />
                                                         Copy
                                                     </>
                                                 )}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={handlePrint}
-                                                className="flex items-center gap-1.5 text-xs bg-[#1e0f3d] hover:bg-[#321863] border border-purple-400/30 text-purple-100 px-3 py-1.5 rounded-md transition whitespace-nowrap"
-                                            >
-                                                <Printer className="w-3.5 h-3.5" />
-                                                Print / PDF
                                             </button>
                                         </div>
                                     </div>
@@ -1153,21 +1716,37 @@ const Chat = () => {
                     ) : (
                         /* Constitution of India Browser Tab */
                         <div className="flex flex-col gap-6">
-                            <div className="bg-[#140a28] border border-purple-400/30 rounded-xl p-6 space-y-2">
-                                <h2 className="font-editorial text-2xl font-bold text-amber-200">
-                                    {CONSTITUTION_PREAMBLE.title}
-                                </h2>
-                                <p className="text-sm sm:text-base text-gray-200 leading-relaxed italic">
-                                    {CONSTITUTION_PREAMBLE.text}
-                                </p>
+                            <div className="relative overflow-hidden rounded-2xl border border-[#E8C98A]/30 shadow-xl">
+                                <Image
+                                    src={constitutionBookImg}
+                                    alt="The Constitution of India original book"
+                                    fill
+                                    sizes="100vw"
+                                    className="object-cover object-center"
+                                />
+                                <div
+                                    aria-hidden="true"
+                                    className="absolute inset-0 bg-gradient-to-t from-[#05020C]/95 via-[#05020C]/78 to-[#05020C]/62"
+                                />
+                                <div className="relative z-10 p-5 sm:p-6 space-y-2">
+                                    <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#E8C98A]">
+                                        Supreme Law of India
+                                    </div>
+                                    <h2 className="font-editorial text-2xl font-bold text-white">
+                                        {CONSTITUTION_PREAMBLE.title}
+                                    </h2>
+                                    <p className="text-sm sm:text-base text-white/90 leading-relaxed italic">
+                                        {CONSTITUTION_PREAMBLE.text}
+                                    </p>
+                                </div>
                             </div>
 
                             <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-                                <div className="flex items-center gap-1 p-1 bg-[#14082b] border border-purple-400/20 rounded-lg self-start">
+                                <div className="flex flex-nowrap items-center gap-1 p-1 bg-[#14082b] border border-purple-400/20 rounded-xl sm:rounded-lg max-w-full overflow-x-auto no-scrollbar self-start">
                                     <button
                                         type="button"
                                         onClick={() => setConstitutionView("articles")}
-                                        className={`px-3 py-1.5 rounded-md text-xs font-semibold transition whitespace-nowrap ${
+                                        className={`px-3.5 sm:px-3 min-h-[40px] sm:min-h-0 sm:py-1.5 rounded-lg sm:rounded-md text-xs font-semibold transition whitespace-nowrap shrink-0 cursor-pointer ${
                                             constitutionView === "articles"
                                                 ? "bg-[#8233A8] text-white"
                                                 : "text-purple-200 hover:text-white"
@@ -1178,7 +1757,7 @@ const Chat = () => {
                                     <button
                                         type="button"
                                         onClick={() => setConstitutionView("parts")}
-                                        className={`px-3 py-1.5 rounded-md text-xs font-semibold transition whitespace-nowrap ${
+                                        className={`px-3.5 sm:px-3 min-h-[40px] sm:min-h-0 sm:py-1.5 rounded-lg sm:rounded-md text-xs font-semibold transition whitespace-nowrap shrink-0 cursor-pointer ${
                                             constitutionView === "parts"
                                                 ? "bg-[#8233A8] text-white"
                                                 : "text-purple-200 hover:text-white"
@@ -1189,7 +1768,7 @@ const Chat = () => {
                                     <button
                                         type="button"
                                         onClick={() => setConstitutionView("schedules")}
-                                        className={`px-3 py-1.5 rounded-md text-xs font-semibold transition whitespace-nowrap ${
+                                        className={`px-3.5 sm:px-3 min-h-[40px] sm:min-h-0 sm:py-1.5 rounded-lg sm:rounded-md text-xs font-semibold transition whitespace-nowrap shrink-0 cursor-pointer ${
                                             constitutionView === "schedules"
                                                 ? "bg-[#8233A8] text-white"
                                                 : "text-purple-200 hover:text-white"
@@ -1204,7 +1783,7 @@ const Chat = () => {
                                     value={constitutionFilter}
                                     onChange={(e) => setConstitutionFilter(e.target.value)}
                                     placeholder={t.filterPlaceholder}
-                                    className="flex-1 bg-[#1a0c36] border border-purple-400/25 rounded-lg px-4 py-2 text-sm text-white focus:outline-none focus:border-amber-300"
+                                    className="flex-1 bg-[#1a0c36] border border-purple-400/25 rounded-xl sm:rounded-lg px-4 min-h-[46px] sm:min-h-0 sm:py-2 text-base sm:text-sm text-white focus:outline-none focus:border-amber-300"
                                 />
                             </div>
 
@@ -1350,169 +1929,33 @@ const Chat = () => {
                     )}
                 </main>
 
-                {/* Right Sidebar: Search History & Saved Bookmarks */}
-                <aside className="bg-[#0d061d] border border-purple-400/20 rounded-xl p-4 h-fit lg:sticky lg:top-4 print:hidden">
-                    <div className="flex items-center gap-1 p-1 bg-[#160a30] border border-purple-400/20 rounded-lg mb-3">
-                        <button
-                            type="button"
-                            onClick={() => setSidebarTab("history")}
-                            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-semibold transition ${
-                                sidebarTab === "history"
-                                    ? "bg-[#8233A8] text-white"
-                                    : "text-purple-200 hover:text-white"
-                            }`}
-                        >
-                            <History className="w-3.5 h-3.5" />
-                            History ({history.length})
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setSidebarTab("bookmarks")}
-                            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-semibold transition ${
-                                sidebarTab === "bookmarks"
-                                    ? "bg-[#8233A8] text-white"
-                                    : "text-purple-200 hover:text-white"
-                            }`}
-                        >
-                            <Bookmark className="w-3.5 h-3.5" />
-                            Saved ({bookmarks.length})
-                        </button>
-                    </div>
-
-                    {sidebarTab === "history" ? (
-                        <>
-                            <div className="flex items-center justify-between gap-2 pb-2 border-b border-purple-400/15">
-                                <h2 className="font-semibold text-purple-200 text-xs">
-                                    Saved Search History
-                                </h2>
-                                {history.length > 0 && (
-                                    <button
-                                        type="button"
-                                        onClick={handleClearHistory}
-                                        className="text-xs text-red-300 hover:text-red-200 underline"
-                                    >
-                                        Clear All
-                                    </button>
-                                )}
-                            </div>
-
-                            {historyLoading && history.length === 0 ? (
-                                <p className="text-xs text-gray-400 py-4">
-                                    Loading history...
-                                </p>
-                            ) : history.length === 0 ? (
-                                <p className="text-xs text-gray-400 py-4 leading-relaxed">
-                                    Your searches are saved here automatically so you can review the law anytime.
-                                </p>
-                            ) : (
-                                <ul className="divide-y divide-purple-400/10 max-h-[65vh] overflow-y-auto mt-1">
-                                    {history.map((item) => (
-                                        <li
-                                            key={item.id}
-                                            onClick={() => restoreHistoryItem(item)}
-                                            className="py-3 px-2 rounded-lg hover:bg-[#1a0c36] cursor-pointer transition"
-                                        >
-                                            <div className="flex items-start justify-between gap-2">
-                                                <p className="text-sm font-semibold text-white line-clamp-2">
-                                                    {item.query}
-                                                </p>
-                                                <button
-                                                    type="button"
-                                                    aria-label="Delete search"
-                                                    onClick={(e) =>
-                                                        handleDeleteHistory(e, item.id)
-                                                    }
-                                                    className="text-gray-500 hover:text-red-300 shrink-0 p-0.5"
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                </button>
-                                            </div>
-                                            {item.law_section && (
-                                                <div className="text-xs text-purple-300 mt-1 line-clamp-1">
-                                                    {item.law_section}
-                                                </div>
-                                            )}
-                                            <div className="text-[11px] text-gray-400 mt-1 tabular-nums">
-                                                {formatDateTime(item.created_at)}
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </>
-                    ) : (
-                        <>
-                            <div className="flex items-center justify-between gap-2 pb-2 border-b border-purple-400/15">
-                                <h2 className="font-semibold text-purple-200 text-xs">
-                                    Bookmarked Laws
-                                </h2>
-                            </div>
-                            {bookmarks.length === 0 ? (
-                                <p className="text-xs text-gray-400 py-4 leading-relaxed">
-                                    Tap the bookmark icon on any law summary or Constitution article to save it here.
-                                </p>
-                            ) : (
-                                <ul className="divide-y divide-purple-400/10 max-h-[65vh] overflow-y-auto mt-1">
-                                    {bookmarks.map((b) => (
-                                        <li
-                                            key={b.id}
-                                            onClick={() => {
-                                                setActiveTab("search");
-                                                setPrompt({ data: b.title });
-                                                runSearch(b.title);
-                                            }}
-                                            className="py-3 px-2 rounded-lg hover:bg-[#1a0c36] cursor-pointer transition"
-                                        >
-                                            <div className="flex items-start justify-between gap-2">
-                                                <p className="text-sm font-semibold text-amber-200 line-clamp-2">
-                                                    {b.title}
-                                                </p>
-                                                <button
-                                                    type="button"
-                                                    aria-label="Remove bookmark"
-                                                    onClick={(e) =>
-                                                        handleDeleteBookmark(e, b.id)
-                                                    }
-                                                    className="text-gray-500 hover:text-red-300 shrink-0 p-0.5"
-                                                >
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                </button>
-                                            </div>
-                                            {b.section && (
-                                                <div className="text-xs text-purple-300 mt-1 line-clamp-1">
-                                                    {b.section}
-                                                </div>
-                                            )}
-                                            {b.summary && (
-                                                <p className="text-xs text-gray-300 mt-1 line-clamp-2">
-                                                    {b.summary}
-                                                </p>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </>
-                    )}
+                {/* Right Sidebar: Search History & Saved Bookmarks (Desktop lg+) */}
+                <aside className="hidden lg:block h-fit lg:sticky lg:top-4 print:hidden">
+                    {renderSavedPanel()}
                 </aside>
             </div>
 
-            {/* Private Per-User Data Vault Modal */}
+            {/* Private Per-User Data Vault Modal — Bottom Sheet on Mobile */}
             {vaultOpen && (
                 <div
                     role="dialog"
                     aria-modal="true"
                     aria-label="My Private Data Table"
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 print:hidden"
+                    onClick={() => setVaultOpen(false)}
+                    className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4 print:hidden"
                 >
-                    <div className="w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col bg-[#0e0620] border border-purple-400/35 rounded-2xl shadow-2xl">
-                        <div className="flex items-start justify-between gap-4 p-5 border-b border-purple-400/20">
-                            <div>
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-full sm:max-w-2xl max-h-[90dvh] sm:max-h-[85vh] overflow-hidden flex flex-col bg-[#0e0620] border border-purple-400/35 border-b-0 sm:border-b rounded-t-[28px] sm:rounded-2xl shadow-2xl animate-sheet-up sm:animate-none"
+                    >
+                        <div className="sm:hidden w-10 h-1 rounded-full bg-white/25 mx-auto mt-3 shrink-0" aria-hidden="true" />
+                        <div className="flex items-start justify-between gap-4 px-5 py-4 sm:p-5 border-b border-purple-400/20">
+                            <div className="min-w-0">
                                 <div className="flex items-center gap-2 text-amber-200 font-editorial text-xl font-bold">
-                                    <ShieldCheck className="w-5 h-5" />
-                                    My Private Data Table
+                                    <ShieldCheck className="w-5 h-5 shrink-0" />
+                                    <span className="truncate">My Private Data Table</span>
                                 </div>
-                                <p className="text-xs text-purple-200/80 mt-1">
+                                <p className="text-xs text-purple-200/80 mt-1 truncate">
                                     Table:{" "}
                                     <span className="font-mono text-amber-100">
                                         {vaultData?.tableName ||
@@ -1525,7 +1968,7 @@ const Chat = () => {
                                 type="button"
                                 onClick={() => setVaultOpen(false)}
                                 aria-label="Close private data vault"
-                                className="p-1.5 rounded-lg border border-purple-400/25 text-purple-200 hover:text-white"
+                                className="inline-flex items-center justify-center min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 p-2 sm:p-1.5 rounded-xl sm:rounded-lg border border-purple-400/25 text-purple-200 hover:text-white shrink-0 cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -1533,8 +1976,36 @@ const Chat = () => {
 
                         <div className="flex-1 overflow-y-auto p-5 space-y-5 text-sm">
                             <div className="rounded-lg bg-emerald-950/30 border border-emerald-500/30 p-3 text-xs text-emerald-100 leading-relaxed">
-                                Every record shown here is read strictly from your own isolated user table. No other user can query, list, or view your records. Raw Aadhaar numbers are never stored.
+                                {firebaseUser
+                                    ? `Synced privately to Firebase Firestore (${FIREBASE_PROJECT_ID}). Every search, bookmark, language preference, and guide conversation is stored strictly under your UID.`
+                                    : "Every record shown here is read strictly from your own isolated user table. Connect Google below to save all searches, bookmarks, language preferences, and guide chats to Firebase Firestore."}
                             </div>
+
+                            {!firebaseUser && (
+                                <div className="rounded-xl bg-[#160b2e] border border-amber-300/35 p-4 space-y-2.5">
+                                    <div className="text-xs font-semibold text-amber-200">
+                                        Save All Data to Firebase Cloud
+                                    </div>
+                                    <p className="text-xs text-purple-100/80 leading-relaxed">
+                                        You are currently signed in via{" "}
+                                        <span className="capitalize font-medium text-white">
+                                            {session?.user?.provider || "phone"}
+                                        </span>
+                                        . Connect your Google account to automatically upload and sync all your searches, bookmarks, preferred language, and helper chat history to Firebase Firestore.
+                                    </p>
+                                    <GoogleSignInButton
+                                        label="Connect Google & Sync to Firebase"
+                                        onSuccess={handleGoogleCloudConnect}
+                                        onError={(msg) => setSyncStatus(msg)}
+                                    />
+                                </div>
+                            )}
+
+                            {syncStatus && (
+                                <div className="rounded-lg bg-purple-950/60 border border-purple-400/35 px-3 py-2 text-xs text-purple-100">
+                                    {syncStatus}
+                                </div>
+                            )}
 
                             {vaultLoading ? (
                                 <p className="text-purple-200/80 text-xs">
@@ -1552,17 +2023,22 @@ const Chat = () => {
                                             </div>
                                         </div>
                                         <div className="bg-[#160b2e] border border-purple-400/20 rounded-lg p-3">
-                                            <div className="text-purple-300">Sign-In Method</div>
-                                            <div className="font-semibold text-white mt-0.5 capitalize">
-                                                {vaultData?.profile?.provider ||
-                                                    session?.user?.provider ||
-                                                    "phone"}
+                                            <div className="text-purple-300">Storage Engine</div>
+                                            <div className="font-semibold text-white mt-0.5">
+                                                {firebaseUser
+                                                    ? "Firebase Firestore"
+                                                    : vaultData?.profile?.provider ||
+                                                      session?.user?.provider ||
+                                                      "Local Vault"}
                                             </div>
                                         </div>
                                         <div className="bg-[#160b2e] border border-purple-400/20 rounded-lg p-3 tabular-nums">
-                                            <div className="text-purple-300">Records in Table</div>
+                                            <div className="text-purple-300">Synced Records</div>
                                             <div className="font-semibold text-white mt-0.5">
                                                 {history.length} searches · {bookmarks.length} saved
+                                                {typeof vaultData?.counts?.helperMessages === "number"
+                                                    ? ` · ${vaultData.counts.helperMessages} guide`
+                                                    : ""}
                                             </div>
                                         </div>
                                     </div>
@@ -1629,19 +2105,19 @@ const Chat = () => {
                             )}
                         </div>
 
-                        <div className="flex items-center justify-between gap-3 p-4 border-t border-purple-400/20 bg-[#0a0418]">
+                        <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-4 border-t border-purple-400/20 bg-[#0a0418]">
                             <button
                                 type="button"
                                 onClick={handleExportVault}
-                                className="flex items-center gap-1.5 text-xs bg-[#1e0f3d] hover:bg-[#321863] border border-purple-400/30 text-purple-100 px-3.5 py-2 rounded-lg transition"
+                                className="flex items-center justify-center gap-1.5 text-xs bg-[#1e0f3d] hover:bg-[#321863] border border-purple-400/30 text-purple-100 px-3.5 min-h-[46px] sm:min-h-0 sm:py-2 rounded-xl sm:rounded-lg transition cursor-pointer"
                             >
-                                <Download className="w-3.5 h-3.5" />
+                                <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                                 Export My Table (JSON)
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setVaultOpen(false)}
-                                className="text-xs bg-[#8233A8] hover:bg-[#9b44c4] text-white font-semibold px-4 py-2 rounded-lg transition"
+                                className="text-xs bg-[#8233A8] hover:bg-[#9b44c4] text-white font-semibold px-4 min-h-[46px] sm:min-h-0 sm:py-2 rounded-xl sm:rounded-lg transition cursor-pointer"
                             >
                                 Close
                             </button>
@@ -1649,6 +2125,131 @@ const Chat = () => {
                     </div>
                 </div>
             )}
+
+            {/* Pinned-Above-Dock Mobile Search Composer (< lg) */}
+            {activeTab === "search" && (
+                <form
+                    onSubmit={handleClick}
+                    className="lg:hidden fixed inset-x-0 bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-30 px-3 print:hidden"
+                >
+                    <div className="max-w-md mx-auto flex items-center gap-1.5 p-1.5 rounded-2xl border border-white/15 bg-[#100920]/94 backdrop-blur-2xl shadow-[0_10px_32px_rgba(0,0,0,0.68)]">
+                        <input
+                            type="text"
+                            name="data"
+                            value={prompt.data}
+                            onChange={handleChange}
+                            placeholder="Ask about any Indian law..."
+                            aria-label="Ask about any Indian law"
+                            className="flex-1 min-w-0 bg-transparent text-base text-white placeholder:text-white/40 px-3 py-2.5 focus:outline-none"
+                        />
+                        <button
+                            type="button"
+                            onClick={handleVoiceInput}
+                            aria-label={isListening ? "Stop voice input" : "Speak your question"}
+                            className={`inline-flex items-center justify-center w-11 h-11 rounded-xl border transition shrink-0 cursor-pointer ${
+                                isListening
+                                    ? "bg-red-600/85 border-red-400 text-white"
+                                    : "bg-white/[0.06] border-white/10 text-white/80 active:bg-white/15"
+                            }`}
+                        >
+                            {isListening ? (
+                                <MicOff className="w-4 h-4" />
+                            ) : (
+                                <Mic className="w-4 h-4" />
+                            )}
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            aria-label="Search law"
+                            className="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-[#E8C98A] text-[#0b0614] font-bold disabled:opacity-50 active:scale-95 transition shrink-0 cursor-pointer"
+                        >
+                            <ArrowUp className="w-5 h-5" strokeWidth={2.5} />
+                        </button>
+                    </div>
+                </form>
+            )}
+
+            {/* Mobile SOS Emergency Helplines Bottom Sheet */}
+            {sosOpen && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="India Emergency Helplines"
+                    onClick={() => setSosOpen(false)}
+                    className="lg:hidden fixed inset-0 z-50 bg-black/72 backdrop-blur-sm flex items-end print:hidden"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="animate-sheet-up w-full rounded-t-[28px] bg-[#0e071d] border-t border-white/15 px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-2xl"
+                    >
+                        <div className="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4" aria-hidden="true" />
+                        <div className="flex items-center justify-between mb-3">
+                            <h2 className="font-editorial text-xl font-bold text-white">
+                                Emergency Helplines
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={() => setSosOpen(false)}
+                                aria-label="Close helplines"
+                                className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-white/5 text-white/80 cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+
+                        <div className="divide-y divide-white/10">
+                            {HELPLINES.map((h) => (
+                                <a
+                                    key={h.number}
+                                    href={`tel:${h.number}`}
+                                    className="flex items-center justify-between gap-4 py-3.5 active:bg-white/5 rounded-xl px-2 transition"
+                                >
+                                    <div>
+                                        <div className="text-sm font-semibold text-white">
+                                            {h.label} Helpline
+                                        </div>
+                                        <div className="text-xs text-white/55">
+                                            {h.note}
+                                        </div>
+                                    </div>
+                                    <span className="text-base font-bold text-[#E8C98A] tabular-nums">
+                                        {h.number}
+                                    </span>
+                                </a>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Quiet Desktop Helpline Footer (lg+) */}
+            <footer className="hidden lg:flex border-t border-white/10 bg-[#070312] px-6 py-3 items-center justify-between text-xs text-white/55 print:hidden">
+                <span className="inline-flex items-center gap-1.5 text-[#E8C98A]/90 font-medium">
+                    <PhoneCall className="w-3.5 h-3.5" />
+                    Emergency Helplines
+                </span>
+                <div className="flex items-center gap-5 tabular-nums">
+                    {HELPLINES.map((h) => (
+                        <a
+                            key={h.number}
+                            href={`tel:${h.number}`}
+                            className="hover:text-[#E8C98A] transition"
+                        >
+                            {h.label} <strong className="text-white/85">{h.number}</strong>
+                        </a>
+                    ))}
+                </div>
+            </footer>
+
+            {/* Mobile Fixed Floating Pill Navigation Dock (< lg) */}
+            <MobileChatNav
+                activeTab={activeTab}
+                onSelectTab={(tab) => {
+                    setVaultOpen(false);
+                    setActiveTab(tab);
+                }}
+            />
         </div>
     );
 };

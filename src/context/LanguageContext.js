@@ -1,4 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import {
+    auth,
+    getUserProfileFromFirestore,
+    syncLanguageToFirestore,
+} from "@/lib/firebase";
 
 export const LANGUAGES = [
     { code: "en", label: "English", nativeLabel: "English" },
@@ -380,15 +386,47 @@ export function LanguageProvider({ children }) {
     const [lang, setLangState] = useState("en");
 
     useEffect(() => {
+        let initialSaved = "en";
         try {
             const saved = window.localStorage.getItem(STORAGE_KEY);
             if (saved && TRANSLATIONS[saved]) {
+                initialSaved = saved;
                 setLangState(saved);
                 document.documentElement.lang = saved;
             }
         } catch {
             // Ignore storage access errors in restricted frames
         }
+
+        const unsub = onAuthStateChanged(auth, async (fbUser) => {
+            if (!fbUser?.uid) return;
+            try {
+                const profile = await getUserProfileFromFirestore();
+                if (
+                    profile?.preferredLang &&
+                    TRANSLATIONS[profile.preferredLang]
+                ) {
+                    setLangState(profile.preferredLang);
+                    try {
+                        window.localStorage.setItem(
+                            STORAGE_KEY,
+                            profile.preferredLang,
+                        );
+                    } catch {
+                        // Ignore storage errors
+                    }
+                    if (typeof document !== "undefined") {
+                        document.documentElement.lang = profile.preferredLang;
+                    }
+                } else {
+                    await syncLanguageToFirestore(initialSaved);
+                }
+            } catch {
+                // Non-fatal if profile doc is not initialized yet
+            }
+        });
+
+        return () => unsub();
     }, []);
 
     const setLang = (nextLang) => {
@@ -401,6 +439,9 @@ export function LanguageProvider({ children }) {
         }
         if (typeof document !== "undefined") {
             document.documentElement.lang = nextLang;
+        }
+        if (auth.currentUser) {
+            syncLanguageToFirestore(nextLang).catch(() => null);
         }
     };
 

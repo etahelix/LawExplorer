@@ -38,6 +38,7 @@
     "zod": "^3.22.2"
   },
   "devDependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
     "@types/jsonwebtoken": "^9.0.2"
   }
 }

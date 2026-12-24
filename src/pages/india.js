@@ -30,6 +30,7 @@ import supremeCourtImg from "../assets/images/goi_supreme_court_1798049165748.jp
 import constitutionImg from "../assets/images/goi_constitution_book_1798049858318.jpg";
 import justiceScalesImg from "../assets/images/goi_justice_scales_1798049858480.jpg";
 import LanguageMenu from "@/components/LanguageMenu";
+import MobilePublicNav from "@/components/MobileNav";
 import { useLanguage } from "@/context/LanguageContext";
 import {
     INDIA_REGIONS,
@@ -290,20 +291,29 @@ export default function BeautyOfIndiaPage() {
 
             {/* Clean Top Bar */}
             <header className="sticky top-0 z-30 w-full border-b border-white/10 bg-slate-950/92 backdrop-blur-md">
-                <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-                    <Link
-                        href="/"
-                        className="flex items-center gap-2.5 shrink-0 whitespace-nowrap"
-                    >
-                        <Image
-                            src={logo}
-                            alt="LawExplorer logo"
-                            className="h-8 w-8 sm:h-9 sm:w-9 shrink-0"
-                        />
-                        <span className="font-display font-bold text-lg sm:text-xl tracking-wide bg-gradient-to-r from-amber-200 via-white to-purple-200 bg-clip-text text-transparent">
-                            {t.brand}
-                        </span>
-                    </Link>
+                <div className="max-w-7xl mx-auto px-3 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                        <Link
+                            href="/"
+                            aria-label="Back to Home"
+                            className="lg:hidden inline-flex items-center justify-center w-10 h-10 -ml-1 rounded-xl text-purple-100 active:bg-white/10 shrink-0"
+                        >
+                            <ArrowLeft className="w-5 h-5" />
+                        </Link>
+                        <Link
+                            href="/"
+                            className="flex items-center gap-2 sm:gap-2.5 shrink-0 whitespace-nowrap"
+                        >
+                            <Image
+                                src={logo}
+                                alt="LawExplorer logo"
+                                className="h-7 w-7 sm:h-9 sm:w-9 shrink-0"
+                            />
+                            <span className="font-display font-bold text-base sm:text-xl tracking-wide bg-gradient-to-r from-amber-200 via-white to-purple-200 bg-clip-text text-transparent">
+                                {t.brand}
+                            </span>
+                        </Link>
+                    </div>
 
                     <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-purple-100/85">
                         <Link
@@ -398,7 +408,7 @@ export default function BeautyOfIndiaPage() {
                         </div>
 
                         <div
-                            className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white/5 border border-white/10 self-start sm:self-auto"
+                            className="flex flex-nowrap sm:inline-flex sm:flex-wrap items-center gap-1.5 sm:gap-1 p-1 rounded-xl bg-white/5 border border-white/10 max-w-full overflow-x-auto no-scrollbar touch-scroll self-stretch sm:self-auto"
                             role="tablist"
                             aria-label="Filter photo gallery"
                         >
@@ -411,7 +421,7 @@ export default function BeautyOfIndiaPage() {
                                         role="tab"
                                         aria-selected={active}
                                         onClick={() => setActiveCategory(cat.id)}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap cursor-pointer ${
+                                        className={`px-3.5 sm:px-3 min-h-[40px] sm:min-h-0 sm:py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap shrink-0 cursor-pointer ${
                                             active
                                                 ? "bg-purple-700 text-white shadow-sm"
                                                 : "text-purple-100/75 hover:text-white hover:bg-white/5"
@@ -496,13 +506,13 @@ export default function BeautyOfIndiaPage() {
                                 value={stateQuery}
                                 onChange={(e) => setStateQuery(e.target.value)}
                                 placeholder="Search state, food, place..."
-                                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#120726] border border-white/15 focus:border-amber-300 text-xs sm:text-sm text-white placeholder:text-purple-200/45 focus:outline-none"
+                                className="w-full pl-10 pr-4 min-h-[46px] sm:min-h-0 sm:py-2.5 rounded-xl bg-[#120726] border border-white/15 focus:border-amber-300 text-base sm:text-sm text-white placeholder:text-purple-200/45 focus:outline-none"
                             />
                         </div>
                     </div>
 
                     <div
-                        className="mt-6 flex flex-wrap items-center gap-1.5"
+                        className="mt-6 flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar touch-scroll -mx-5 px-5 sm:mx-0 sm:px-0 pb-0.5"
                         role="tablist"
                         aria-label="Filter Indian regions"
                     >
@@ -515,7 +525,7 @@ export default function BeautyOfIndiaPage() {
                                     role="tab"
                                     aria-selected={active}
                                     onClick={() => setActiveRegion(reg.id)}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap cursor-pointer border ${
+                                    className={`px-3.5 sm:px-3 min-h-[40px] sm:min-h-0 sm:py-1.5 rounded-xl sm:rounded-lg text-xs font-medium transition whitespace-nowrap shrink-0 cursor-pointer border ${
                                         active
                                             ? "bg-purple-700 border-purple-400/50 text-white"
                                             : "bg-white/5 border-white/10 text-purple-100/80 hover:text-white hover:bg-white/10"
@@ -602,7 +612,7 @@ export default function BeautyOfIndiaPage() {
                     <Link href="/chat" className="shrink-0 w-full sm:w-auto">
                         <button
                             type="button"
-                            className="btn-shimmer w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-500 text-sm text-white font-bold px-7 py-3.5 rounded-xl transition cursor-pointer whitespace-nowrap"
+                            className="btn-shimmer w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-500 text-sm text-white font-bold px-7 min-h-[48px] sm:min-h-0 sm:py-3.5 rounded-xl transition cursor-pointer whitespace-nowrap"
                         >
                             <span>{t.searchLawsCta}</span>
                             <ArrowRight className="w-4 h-4 shrink-0" />
@@ -611,29 +621,30 @@ export default function BeautyOfIndiaPage() {
                 </div>
             </main>
 
-            {/* Fullscreen Lightbox Modal */}
+            {/* Fullscreen Lightbox Modal — Bottom Sheet on Mobile */}
             {selectedPhoto && (
                 <div
-                    className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+                    className="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-8"
                     role="dialog"
                     aria-modal="true"
                     aria-label={selectedPhoto.title}
                     onClick={() => setSelectedPhoto(null)}
                 >
                     <div
-                        className="relative w-full max-w-5xl rounded-2xl overflow-hidden bg-[#100622] border border-white/15 shadow-2xl flex flex-col"
+                        className="relative w-full sm:max-w-5xl max-h-[92dvh] overflow-y-auto rounded-t-[28px] sm:rounded-2xl bg-[#100622] border border-white/15 border-b-0 sm:border-b shadow-2xl flex flex-col animate-sheet-up sm:animate-none"
                         onClick={(e) => e.stopPropagation()}
                     >
+                        <div className="sm:hidden w-10 h-1 rounded-full bg-white/30 mx-auto my-2.5 shrink-0" aria-hidden="true" />
                         <button
                             type="button"
                             onClick={() => setSelectedPhoto(null)}
                             aria-label="Close photo view"
-                            className="absolute top-3 right-3 z-10 inline-flex items-center justify-center w-9 h-9 rounded-full bg-slate-950/80 hover:bg-slate-900 border border-white/20 text-white cursor-pointer"
+                            className="sticky top-3 self-end mr-3 -mb-10 sm:mb-0 sm:mr-0 sm:absolute sm:top-3 sm:right-3 z-20 inline-flex items-center justify-center w-10 h-10 rounded-full bg-slate-950/85 hover:bg-slate-900 border border-white/25 text-white cursor-pointer shrink-0"
                         >
-                            <X className="w-4 h-4" />
+                            <X className="w-5 h-5 sm:w-4 sm:h-4" />
                         </button>
 
-                        <div className="relative w-full aspect-[16/10] bg-slate-950">
+                        <div className="relative w-full aspect-[4/3] sm:aspect-[16/10] bg-slate-950 shrink-0">
                             <Image
                                 src={selectedPhoto.src}
                                 alt={selectedPhoto.alt}
@@ -644,7 +655,7 @@ export default function BeautyOfIndiaPage() {
                             />
                         </div>
 
-                        <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t border-white/10">
+                        <div className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t border-white/10">
                             <div className="max-w-2xl">
                                 <div className="text-xs text-amber-200 tabular-nums">
                                     {selectedPhoto.region} · {selectedPhoto.coords}
@@ -665,14 +676,14 @@ export default function BeautyOfIndiaPage() {
             )}
 
             {/* Quiet Footer with Terms & Privacy Icons */}
-            <footer className="w-full px-5 sm:px-8 py-4 border-t border-white/10 bg-slate-950 flex items-center justify-between gap-4 text-xs text-purple-200/80 shrink-0">
+            <footer className="w-full px-5 sm:px-8 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-4 border-t border-white/10 bg-slate-950 flex items-center justify-between gap-4 text-xs text-purple-200/80 shrink-0">
                 <span>{t.copyright}</span>
                 <div className="flex items-center gap-2.5">
                     <Link
                         href="/terms"
                         aria-label={t.termsOfUse}
                         title={t.termsOfUse}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/15 bg-white/5 hover:bg-purple-900/60 text-purple-100 hover:text-amber-200 transition"
+                        className="inline-flex items-center justify-center w-10 h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg border border-white/15 bg-white/5 hover:bg-purple-900/60 text-purple-100 hover:text-amber-200 transition"
                     >
                         <FileText className="w-4 h-4" />
                     </Link>
@@ -680,12 +691,15 @@ export default function BeautyOfIndiaPage() {
                         href="/privacy-policy"
                         aria-label={t.privacyPolicy}
                         title={t.privacyPolicy}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/15 bg-white/5 hover:bg-purple-900/60 text-purple-100 hover:text-amber-200 transition"
+                        className="inline-flex items-center justify-center w-10 h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg border border-white/15 bg-white/5 hover:bg-purple-900/60 text-purple-100 hover:text-amber-200 transition"
                     >
                         <ShieldCheck className="w-4 h-4" />
                     </Link>
                 </div>
             </footer>
+
+            {/* Mobile Fixed Bottom Navigation Bar (< lg) */}
+            <MobilePublicNav active="india" />
         </div>
     );
 }

@@ -86,7 +86,7 @@ export async function getServerSideProps({ req, res, query }) {
     }
 
     try {
-        const redirectUri = getMeriPehchaanRedirectUri();
+        const redirectUri = getMeriPehchaanRedirectUri(req);
         const tokenBody = new URLSearchParams({
             grant_type: "authorization_code",
             code,
