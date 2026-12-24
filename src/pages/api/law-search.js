@@ -72,6 +72,8 @@ export default function handler(req, res) {
                     sourceType: item.entry.sourceType || "verbatim_pdf",
                     enforcementStatus: item.entry.enforcementStatus || item.entry.status || "in_force",
                     transitionNote: item.entry.transitionNote || "",
+                    pageStart: item.entry.pageStart || null,
+                    pdfAppUrl: item.entry.pageStart ? `/constitution?page=${item.entry.pageStart}` : "/constitution",
                     officialUrl: sanitizeHttpUrl(item.entry.officialUrl),
                 },
             })),

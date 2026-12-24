@@ -20,12 +20,12 @@ export default function App({ Component, pageProps }) {
     <ErrorBoundary>
       <LanguageProvider>
         <Head>
-          <title>LawExplorer</title>
+          <title>NyayaPath</title>
           <meta
             name="description"
             content="AI-powered Indian legal intelligence and Constitution exploration platform"
           />
-          <meta property="og:title" content="LawExplorer" />
+          <meta property="og:title" content="NyayaPath" />
           <meta
             property="og:description"
             content="AI-powered Indian legal intelligence and Constitution exploration platform"

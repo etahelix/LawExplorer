@@ -14,7 +14,7 @@ import {
 } from "@/lib/firebase";
 
 const STARTER_QUESTIONS = [
-    "What can LawExplorer do?",
+    "What can NyayaPath do?",
     "How do I sign in and search laws?",
     "How is my data kept private?",
     "Which languages are supported?",
@@ -24,7 +24,7 @@ const STARTER_QUESTIONS = [
 const INITIAL_GREETING = {
     id: "greeting",
     role: "model",
-    text: "Hello! I am the LawExplorer Guide. Ask me anything about what this app can do, how to sign in and search laws, your private data vault, supported languages, or the Beauty of India gallery.",
+    text: "Hello! I am the NyayaPath Guide. Ask me anything about what this app can do, how to sign in and search laws, your private data vault, supported languages, or the Beauty of India gallery.",
 };
 
 const HELPER_STORAGE_KEY = "lawexplorer_helper_messages";
@@ -198,25 +198,6 @@ const AppHelperWidget = () => {
 
     return (
         <>
-            {/* Desktop Floating Trigger (mobile uses bottom nav Guide tab so screen stays clean!) */}
-            {!open && (
-                !isChatPage && (
-                <button
-                    type="button"
-                    onClick={() => setOpen(true)}
-                    aria-label="Open LawExplorer Helper"
-                    title="LawExplorer Guide"
-                    className="hidden lg:inline-flex fixed bottom-[5.25rem] right-6 z-40 items-center justify-center w-12 h-12 rounded-full bg-slate-950/92 hover:bg-purple-900/95 text-white shadow-2xl border border-amber-200/45 backdrop-blur-md transition-transform duration-200 hover:scale-105 cursor-pointer print:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 p-2"
-                >
-                    <Image
-                        src={logo}
-                        alt="LawExplorer Guide logo"
-                        className="w-full h-full object-contain"
-                    />
-                </button>
-                )
-            )}
-
             {/* Helper Bottom Sheet (Mobile) / Drawer (Desktop) */}
             {open && (
                 <div
@@ -227,7 +208,7 @@ const AppHelperWidget = () => {
                         className="animate-sheet-up w-full h-[88dvh] lg:h-full max-h-[90dvh] flex flex-col rounded-t-[28px] lg:rounded-2xl bg-[#0a0418] border-t lg:border border-purple-300/30 shadow-2xl overflow-hidden"
                         role="dialog"
                         aria-modal="true"
-                        aria-label="LawExplorer App Helper"
+                        aria-label="NyayaPath App Helper"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Drag Handle (mobile only) */}
@@ -243,12 +224,12 @@ const AppHelperWidget = () => {
                             <div className="flex items-center gap-2.5 min-w-0">
                                 <Image
                                     src={logo}
-                                    alt="LawExplorer logo"
+                                    alt="NyayaPath logo"
                                     className="w-7 h-7 shrink-0"
                                 />
                                 <div className="min-w-0">
                                     <div className="text-sm font-semibold text-white truncate">
-                                        LawExplorer Guide
+                                        NyayaPath Guide
                                     </div>
                                     <div className="text-[11px] text-purple-200/80 truncate">
                                         {firebaseUid

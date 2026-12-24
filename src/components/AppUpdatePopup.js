@@ -70,7 +70,7 @@ const AppUpdatePopup = () => {
                     <div className="flex items-center gap-3">
                         <Image
                             src={logo}
-                            alt="LawExplorer logo"
+                            alt="NyayaPath logo"
                             className="w-9 h-9 shrink-0"
                         />
                         <div>
@@ -106,7 +106,7 @@ const AppUpdatePopup = () => {
                         <Smartphone className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
                         <span>
                             A newer Android APK release is ready from the
-                            LawExplorer update server.
+                            NyayaPath update server.
                         </span>
                     </p>
 
@@ -124,7 +124,7 @@ const AppUpdatePopup = () => {
                         href={updateInfo.apkUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        download="LawExplorer.apk"
+                        download="NyayaPath.apk"
                         className="btn-shimmer flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-500 text-sm text-white font-bold py-3 px-5 rounded-xl transition whitespace-nowrap"
                     >
                         <Download className="w-4 h-4 shrink-0" />

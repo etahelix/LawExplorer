@@ -18,7 +18,7 @@ export const LANGUAGES = [
 
 export const TRANSLATIONS = {
     en: {
-        brand: "lawExplorer",
+        brand: "NyayaPath",
         subtitle: "Personal Law Assistant",
         languageLabel: "Language",
         tellMeAbout: "Tell me about ",
@@ -70,7 +70,7 @@ export const TRANSLATIONS = {
         sendAgain: "Send again",
     },
     hi: {
-        brand: "lawExplorer",
+        brand: "NyayaPath",
         subtitle: "व्यक्तिगत कानूनी सहायक",
         languageLabel: "भाषा",
         tellMeAbout: "मुझे बताएं ",
@@ -121,7 +121,7 @@ export const TRANSLATIONS = {
         sendAgain: "पुनः भेजें",
     },
     ta: {
-        brand: "lawExplorer",
+        brand: "NyayaPath",
         subtitle: "தனிப்பட்ட சட்ட உதவியாளர்",
         languageLabel: "மொழி",
         tellMeAbout: "எனக்குக் கூறுங்கள் ",
@@ -173,7 +173,7 @@ export const TRANSLATIONS = {
         sendAgain: "மீண்டும் அனுப்பு",
     },
     te: {
-        brand: "lawExplorer",
+        brand: "NyayaPath",
         subtitle: "వ్యక్తిగత న్యాయ సహాయకుడు",
         languageLabel: "భాష",
         tellMeAbout: "నాకు తెలియజేయండి ",
@@ -223,7 +223,7 @@ export const TRANSLATIONS = {
         sendAgain: "మళ్లీ పంపండి",
     },
     kn: {
-        brand: "lawExplorer",
+        brand: "NyayaPath",
         subtitle: "ವೈಯಕ್ತಿಕ ಕಾನೂನು ಸಹಾಯಕ",
         languageLabel: "ಭಾಷೆ",
         tellMeAbout: "ನನಗೆ ತಿಳಿಸಿ ",
@@ -273,7 +273,7 @@ export const TRANSLATIONS = {
         sendAgain: "ಮತ್ತೆ ಕಳುಹಿಸಿ",
     },
     ml: {
-        brand: "lawExplorer",
+        brand: "NyayaPath",
         subtitle: "വ്യക്തിഗത നിയമ സഹായി",
         languageLabel: "ഭാഷ",
         tellMeAbout: "എന്നോട് പറയൂ ",
@@ -323,7 +323,7 @@ export const TRANSLATIONS = {
         sendAgain: "വീണ്ടും അയയ്ക്കുക",
     },
     bn: {
-        brand: "lawExplorer",
+        brand: "NyayaPath",
         subtitle: "ব্যক্তিগত আইনি সহায়ক",
         languageLabel: "ভাষা",
         tellMeAbout: "আমাকে বলুন ",

@@ -10,7 +10,7 @@ const Landing = () => {
             <div className="w-full bg-[#581b74] h-screen">
                 <div className="h-10% items-center flex justify-start">
                     <Image src={logo} alt="logo" />
-                    <p className="font-bold text-lg">lawExplorer</p>
+                    <p className="font-bold text-lg">NyayaPath</p>
                 </div>
                 <div></div>
             </div>

@@ -1,4 +1,6 @@
 import { getGeminiClient } from "@/lib/gemini";
+import { searchLawBook } from "@/lib/lawBookEngine";
+import { ensurePdfGroundedEntries } from "@/lib/lawBookAI";
 
 const LANG_NAME_MAP = {
     en: "English",
@@ -10,37 +12,25 @@ const LANG_NAME_MAP = {
     bn: "Bengali (বাংলা)",
 };
 
-function buildHelperInstruction(langCode) {
+function buildPdfContextSnippet(message) {
+    const { results } = searchLawBook(message, { limit: 6 });
+    const entries = ensurePdfGroundedEntries(results.map((r) => r.entry)).slice(0, 6);
+    return entries.map((e) => {
+        const page = e.pageStart ? `PDF p. ${e.pageStart}` : "Central Act Summary";
+        const snippet = String(e.text || "").replace(/\s+/g, " ").trim().slice(0, 420);
+        return `- ${e.citation || e.title} [${page}]: ${snippet}`;
+    });
+}
+
+function buildHelperInstruction(langCode, pdfLines = []) {
     const langName = LANG_NAME_MAP[langCode] || "English";
-    return `You are the LawExplorer Guide — the built-in helper for the LawExplorer web and mobile application. Answer user questions clearly, warmly, and concisely in ${langName}.
+    return `You are NyayaPath Guide, grounded in the official 402-page Constitution of India PDF (May 2026) and Indian Central Acts. Answer clearly and concisely in ${langName}.
+Do NOT use raw markdown symbols like ### or **. Use short paragraphs or simple numbered steps.
+Always cite the exact Article, Act/section, and Constitution PDF page number when answering any legal question.
+Relevant excerpts from the Constitution of India PDF & Central Acts:
+${pdfLines.join("\n")}
 
-Do NOT use raw markdown symbols like ### or **. Use short paragraphs, simple numbered steps, or plain dashes when listing items.
-
-Here is everything accurate and verified about LawExplorer:
-1. What LawExplorer Can Do:
-   - Translates everyday Indian legal problems (phone theft, UPI/online scam, police arrest rights, landlord deposit disputes, unpaid salary, cheque bounce, domestic violence, bribery, consumer complaints) into plain everyday language.
-   - Grounded in the Constitution of India (Preamble, Parts I-XXII, Articles 1-395, Schedules 1-12, Amendments 1-106) and major Indian statutes (BNS/IPC, BNSS/CrPC, BSA/Evidence Act, IT Act, Consumer Protection Act, RTI Act, Domestic Violence Act, Labour Codes).
-   - Supports 7 Indian languages: English, Hindi, Tamil, Telugu, Kannada, Malayalam, and Bengali (via the dark globe menu in the header).
-   - Offers Voice Input, Read Aloud, Copy, Print/PDF export, Bookmarks, Saved tab, Search History, and built-in emergency helplines.
-   - Includes a Beauty of India gallery (/india) showcasing 15+ places & constitutional institutions plus a searchable Atlas of all 28 States and 8 Union Territories.
-   - Operates strictly for legal awareness and education — not formal legal counsel.
-2. How To Sign In & Search Laws:
-   - Step 1: Click "Search Laws & Constitution" on the home page (or visit /login or /signup).
-   - Step 2: Sign in with Google, Phone OTP (enter 10-digit number and verify the 6-digit OTP), or Continue with Aadhaar (Meri Pehchaan / DigiLocker OAuth once live partner credentials are enabled).
-   - Step 3: Once inside /chat, pick your preferred language from the top globe menu.
-   - Step 4: Type or speak your problem simply (or tap a quick topic chip) and submit to see: Law in Plain Words, Exact Law & Section, Punishment & Rights, Practical Steps, and Exceptions.
-   - Step 5: Star/bookmark helpful answers or switch to the Constitution tab to browse Parts I-XXII and Schedules 1-12.
-3. Privacy & Per-User Private Vault ("My Data"):
-   - Each authenticated user gets an isolated private vault derived deterministically from their verified account identity (named like user_<name>_<hash>).
-   - Click "My Data" inside /chat to inspect, export as JSON, or delete your own search history and bookmarks.
-   - No other user can view or query your private records.
-   - Raw 12-digit Aadhaar numbers and biometrics are never requested, logged, or stored.
-4. India Emergency Helplines built into the app:
-   - Emergency: 112 | Cyber Fraud: 1930 | Women: 181 | Childline: 1098 | Consumer: 1915
-5. Android APK Updates:
-   - When a newer Android APK is published on the Go update server, an in-app Update Popup automatically appears with release notes and a Download APK button.
-
-If a user asks an actual detailed legal case question instead of asking about the app, advise them to sign in and use /chat for a full structured legal breakdown, and list relevant emergency helplines if urgent.`;
+Helplines: Emergency 112 | Cyber Fraud 1930 | Women 181 | Childline 1098 | Consumer 1915.`;
 }
 
 function normalizeHistory(rawHistory) {
@@ -55,11 +45,24 @@ function normalizeHistory(rawHistory) {
         })
         .filter(Boolean);
 
-    // Strip any leading model greeting so conversation always begins with user
     while (cleaned.length > 0 && cleaned[0].role === "model") {
         cleaned.shift();
     }
     return cleaned;
+}
+
+function buildLocalGuideReply(message, pdfLines = []) {
+    const q = String(message || "").toLowerCase();
+    if (/language|hindi|tamil|telugu|kannada|malayalam|bengali|translate/.test(q)) {
+        return "NyayaPath supports 7 Indian languages: English, Hindi, Tamil, Telugu, Kannada, Malayalam, and Bengali. Select your language from the globe menu in the top navbar.";
+    }
+    if (/helpline|sos|emergency|112|1930|181|1098|1915/.test(q)) {
+        return "India Emergency Helplines:\n1. Emergency: 112\n2. Cyber & UPI Fraud: 1930\n3. Women Helpline: 181\n4. Childline: 1098\n5. Consumer Helpline: 1915";
+    }
+    if (pdfLines.length > 0) {
+        return `Relevant provisions from the Constitution of India PDF & Indian law:\n${pdfLines.slice(0, 4).join("\n")}\n\nOpen Constitution PDF from the navbar to inspect these pages verbatim.`;
+    }
+    return "Ask any legal question in Ask Law to get exact Indian law sections and clickable pages from the 402-page Constitution of India PDF.";
 }
 
 export default async function handler(req, res) {
@@ -79,16 +82,17 @@ export default async function handler(req, res) {
     if (!message) {
         return res.status(400).json({
             success: false,
-            message: "Please enter a question about LawExplorer.",
+            message: "Please enter a question.",
         });
     }
 
+    const pdfLines = buildPdfContextSnippet(message);
     const gemini = getGeminiClient();
     if (!gemini) {
-        return res.status(503).json({
-            success: false,
-            message:
-                "The Gemini helper is unavailable because GEMINI_API_KEY is not configured. Please check Settings > Secrets.",
+        return res.status(200).json({
+            success: true,
+            reply: buildLocalGuideReply(message, pdfLines),
+            mode: "pdf-local",
         });
     }
 
@@ -102,56 +106,35 @@ export default async function handler(req, res) {
                       .join("\n\n") + "\n\n"
                 : "";
 
-        const promptInput = `${transcriptPrefix}User: ${message}`;
-
         const interaction = await gemini.interactions.create({
             model: "gemini-helium",
-            input: promptInput,
-            system_instruction: buildHelperInstruction(langCode),
+            input: `${transcriptPrefix}User: ${message}`,
+            system_instruction: buildHelperInstruction(langCode, pdfLines),
             store: false,
         });
 
         const reply = interaction.output_text?.trim();
         if (!reply) {
-            return res.status(502).json({
-                success: false,
-                message:
-                    "Gemini did not return an answer. Please try asking again.",
+            return res.status(200).json({
+                success: true,
+                reply: buildLocalGuideReply(message, pdfLines),
+                mode: "pdf-local",
             });
         }
 
         return res.status(200).json({
             success: true,
             reply,
+            mode: "gemini-pdf",
         });
     } catch (err) {
-        const status = Number(err?.status || err?.statusCode || 0);
-        const detail =
-            err?.body ||
-            err?.error?.message ||
-            err?.cause?.message ||
-            err?.message ||
-            "Failed to reach Gemini helper.";
-        const rawMsg = typeof detail === "string" ? detail : JSON.stringify(detail);
-
-        if (status === 403 || /API_KEY_INVALID|PERMISSION_DENIED/i.test(rawMsg)) {
-            return res.status(502).json({
-                success: false,
-                message:
-                    "Unable to authenticate with Gemini. Please check your GEMINI_API_KEY in Settings > Secrets.",
-            });
-        }
-        if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(rawMsg)) {
-            return res.status(429).json({
-                success: false,
-                message:
-                    "Gemini request limit reached. Please wait a moment and try again, or check your billing tier in Settings > Secrets.",
-            });
-        }
-
-        return res.status(502).json({
-            success: false,
-            message: `Gemini helper error (${status || "upstream"}): ${rawMsg}`,
+        console.warn("[app-helper] Gemini fallback triggered:", err?.message || err);
+        return res.status(200).json({
+            success: true,
+            reply: buildLocalGuideReply(message, pdfLines),
+            mode: "pdf-local",
         });
     }
 }
+
+

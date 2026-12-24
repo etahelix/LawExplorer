@@ -7,6 +7,12 @@ module.exports = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"Times New Roman"', "Times", "Georgia", "serif"],
+        serif: ['"Times New Roman"', "Times", "Georgia", "serif"],
+        display: ['"Times New Roman"', "Times", "Georgia", "serif"],
+        editorial: ['"Times New Roman"', "Times", "Georgia", "serif"],
+      },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
         'gradient-conic':

@@ -1,27 +1,37 @@
-@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&display=swap");
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+html,
+body,
+button,
+input,
+textarea,
+select {
+  font-family: "Times New Roman", Times, Georgia, serif;
+}
+
 body {
-  font-family: "Plus Jakarta Sans", sans-serif;
   background-color: #05020f;
   color: #f8f5ff;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
 }
 
 .font-display {
-  font-family: "Cinzel", "Playfair Display", Georgia, serif;
+  font-family: "Times New Roman", Times, Georgia, serif;
 }
 
 .font-editorial {
-  font-family: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  font-family: "Times New Roman", Times, Georgia, serif;
 }
 
 .brand-title-fancy {
-  font-family: "Cinzel", "Playfair Display", Georgia, serif;
-  font-weight: 800;
-  letter-spacing: 0.1em;
+  font-family: "Times New Roman", Times, Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   background: linear-gradient(
     115deg,
@@ -39,29 +49,47 @@ body {
   animation: foilShimmer 7.5s linear infinite;
 }
 
-html[lang="hi"] body {
-  font-family: "Noto Sans Devanagari", "Plus Jakarta Sans", sans-serif;
-  line-height: 1.6;
+html[lang="hi"] body,
+html[lang="hi"] button,
+html[lang="hi"] input,
+html[lang="hi"] textarea {
+  font-family: "Times New Roman", "Noto Sans Devanagari", Times, serif;
+  line-height: 1.65;
 }
-html[lang="ta"] body {
-  font-family: "Noto Sans Tamil", "Plus Jakarta Sans", sans-serif;
-  line-height: 1.6;
+html[lang="ta"] body,
+html[lang="ta"] button,
+html[lang="ta"] input,
+html[lang="ta"] textarea {
+  font-family: "Times New Roman", "Noto Sans Tamil", Times, serif;
+  line-height: 1.65;
 }
-html[lang="te"] body {
-  font-family: "Noto Sans Telugu", "Plus Jakarta Sans", sans-serif;
-  line-height: 1.6;
+html[lang="te"] body,
+html[lang="te"] button,
+html[lang="te"] input,
+html[lang="te"] textarea {
+  font-family: "Times New Roman", "Noto Sans Telugu", Times, serif;
+  line-height: 1.65;
 }
-html[lang="kn"] body {
-  font-family: "Noto Sans Kannada", "Plus Jakarta Sans", sans-serif;
-  line-height: 1.6;
+html[lang="kn"] body,
+html[lang="kn"] button,
+html[lang="kn"] input,
+html[lang="kn"] textarea {
+  font-family: "Times New Roman", "Noto Sans Kannada", Times, serif;
+  line-height: 1.65;
 }
-html[lang="ml"] body {
-  font-family: "Noto Sans Malayalam", "Plus Jakarta Sans", sans-serif;
-  line-height: 1.6;
+html[lang="ml"] body,
+html[lang="ml"] button,
+html[lang="ml"] input,
+html[lang="ml"] textarea {
+  font-family: "Times New Roman", "Noto Sans Malayalam", Times, serif;
+  line-height: 1.65;
 }
-html[lang="bn"] body {
-  font-family: "Noto Sans Bengali", "Plus Jakarta Sans", sans-serif;
-  line-height: 1.6;
+html[lang="bn"] body,
+html[lang="bn"] button,
+html[lang="bn"] input,
+html[lang="bn"] textarea {
+  font-family: "Times New Roman", "Noto Sans Bengali", Times, serif;
+  line-height: 1.65;
 }
 
 @keyframes gradientShift {
@@ -451,6 +479,30 @@ html[lang="bn"] body {
   backdrop-filter: blur(20px) saturate(170%);
   -webkit-backdrop-filter: blur(20px) saturate(170%);
   box-shadow: inset 0 0.5px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Fluid auto-spacing adapting smoothly from 320px phones to widescreens */
+.fluid-px {
+  padding-left: clamp(0.875rem, 3.8vw, 2rem);
+  padding-right: clamp(0.875rem, 3.8vw, 2rem);
+}
+
+.fluid-card-p {
+  padding: clamp(1rem, 4.2vw, 1.75rem);
+}
+
+.fluid-gap {
+  gap: clamp(0.75rem, 3vw, 1.5rem);
+}
+
+.fluid-hero-title {
+  font-size: clamp(1.65rem, 6.2vw, 2.35rem);
+  line-height: 1.12;
+}
+
+.fluid-hero-sub {
+  font-size: clamp(1.25rem, 4.8vw, 1.75rem);
+  line-height: 1.24;
 }
 
 @media (prefers-reduced-motion: reduce) {

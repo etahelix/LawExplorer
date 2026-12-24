@@ -1,12 +1,11 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, FileText, ShieldCheck } from "lucide-react";
 import logo from "../assets/logo_white.svg";
 import parliamentImg from "../assets/images/goi_emblem_parliament_1798049163289.jpg";
 import supremeCourtImg from "../assets/images/goi_supreme_court_1798049165748.jpg";
 import { useLanguage } from "@/context/LanguageContext";
-import LanguageMenu from "@/components/LanguageMenu";
+import Navbar from "@/components/Navbar";
 import { ConstellationCanvas, DecodeText } from "@/components/ShaastraFX";
 
 const GoiPanel = ({ src, alt, eyebrow, title, caption, delayClass = "" }) => (
@@ -69,49 +68,7 @@ const AuthFrame = ({ children }) => {
                 />
             </div>
 
-            {/* MOBILE HEADER (< lg) — Apple Liquid Glass Top Bar */}
-            <header className="relative z-20 lg:hidden flex items-center justify-between gap-2 px-4 pt-[calc(0.85rem+env(safe-area-inset-top))] pb-2">
-                <Link
-                    href="/"
-                    aria-label="Back to home"
-                    className="apple-glass-pill inline-flex items-center gap-1 h-9 px-3 rounded-full text-white text-[13px] font-semibold active:scale-95 transition shrink-0"
-                >
-                    <ArrowLeft className="w-4 h-4 text-[#F4DDA8]" />
-                    <span>Home</span>
-                </Link>
-                <LanguageMenu compact />
-            </header>
-
-            {/* DESKTOP HEADER (lg+) */}
-            <header className="hidden lg:flex w-full max-w-7xl mx-auto items-center justify-between px-10 py-6 shrink-0">
-                <Link
-                    href="/"
-                    className="flex flex-row items-center animate-fade-up"
-                >
-                    <Image
-                        src={logo}
-                        alt="lawExplorer logo"
-                        className="h-11 w-11 animate-float-slow shrink-0"
-                    />
-                    <div className="flex flex-col pl-3 text-white">
-                        <div className="brand-title-fancy text-2xl whitespace-nowrap">
-                            {t.brand}
-                        </div>
-                        <div className="text-xs text-purple-200/90 whitespace-nowrap">
-                            {t.subtitle}
-                        </div>
-                    </div>
-                </Link>
-                <div className="flex items-center gap-6 shrink-0">
-                    <Link
-                        href="/india"
-                        className="text-sm font-medium text-purple-100/90 hover:text-amber-200 hover:underline transition whitespace-nowrap"
-                    >
-                        India
-                    </Link>
-                    <LanguageMenu compact />
-                </div>
-            </header>
+            <Navbar />
 
             {/* MAIN CONTENT */}
             <main className="relative z-10 flex-1 flex flex-col justify-center lg:items-center lg:px-10 lg:pb-8 lg:pt-2">
@@ -121,7 +78,7 @@ const AuthFrame = ({ children }) => {
                         <div className="apple-glass w-14 h-14 rounded-[18px] flex items-center justify-center mb-2.5">
                             <Image
                                 src={logo}
-                                alt="lawExplorer logo"
+                                alt="NyayaPath logo"
                                 className="h-8 w-8"
                             />
                         </div>
@@ -184,22 +141,12 @@ const AuthFrame = ({ children }) => {
             {/* Desktop Footer */}
             <footer className="hidden lg:flex w-full max-w-7xl mx-auto items-center justify-between px-10 py-4 text-xs text-purple-200/75 shrink-0">
                 <span>{t.copyright}</span>
-                <div className="flex items-center gap-2.5">
-                    <Link
-                        href="/terms"
-                        aria-label={t.termsOfUse}
-                        title={t.termsOfUse}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-purple-300/20 bg-white/5 hover:bg-purple-900/50 text-purple-100 hover:text-amber-200 transition"
-                    >
-                        <FileText className="w-4 h-4" />
+                <div className="flex items-center gap-4">
+                    <Link href="/terms" className="hover:text-[#F4DDA8] transition">
+                        {t.termsOfUse}
                     </Link>
-                    <Link
-                        href="/privacy-policy"
-                        aria-label={t.privacyPolicy}
-                        title={t.privacyPolicy}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-purple-300/20 bg-white/5 hover:bg-purple-900/50 text-purple-100 hover:text-amber-200 transition"
-                    >
-                        <ShieldCheck className="w-4 h-4" />
+                    <Link href="/privacy-policy" className="hover:text-[#F4DDA8] transition">
+                        {t.privacyPolicy}
                     </Link>
                 </div>
             </footer>

@@ -3,16 +3,12 @@ import Head from "next/head";
 import Link from "next/link";
 import Image from "next/image";
 import {
-    ArrowLeft,
     ArrowRight,
-    FileText,
     MapPin,
     Maximize2,
     Search,
-    ShieldCheck,
     X,
 } from "lucide-react";
-import logo from "../assets/logo_white.svg";
 import ladakhImg from "../assets/images/india_himalayas_ladakh_1798050979619.jpg";
 import tajMahalImg from "../assets/images/india_taj_mahal_sunrise_1798050981475.jpg";
 import keralaImg from "../assets/images/india_kerala_backwaters_1798050980552.jpg";
@@ -29,8 +25,7 @@ import parliamentImg from "../assets/images/goi_emblem_parliament_1798049163289.
 import supremeCourtImg from "../assets/images/goi_supreme_court_1798049165748.jpg";
 import constitutionImg from "../assets/images/goi_constitution_book_1798049858318.jpg";
 import justiceScalesImg from "../assets/images/goi_justice_scales_1798049858480.jpg";
-import LanguageMenu from "@/components/LanguageMenu";
-import MobilePublicNav from "@/components/MobileNav";
+import Navbar from "@/components/Navbar";
 import {
     ConstellationCanvas,
     DecodeText,
@@ -288,63 +283,15 @@ export default function BeautyOfIndiaPage() {
     return (
         <div className="min-h-[100dvh] flex flex-col bg-slate-950 text-white overflow-x-hidden">
             <Head>
-                <title>Beauty of India · LawExplorer</title>
+                <title>Beauty of India · NyayaPath</title>
                 <meta
                     name="description"
                     content="Explore India's landscapes, heritage monuments, wildlife, all 28 states and 8 union territories, and constitutional institutions."
                 />
             </Head>
 
-            {/* Clean Top Bar */}
-            <header className="sticky top-0 z-30 w-full border-b border-white/[0.08] bg-[#070410]/74 backdrop-blur-2xl">
-                <div className="max-w-7xl mx-auto px-3.5 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                        <Link
-                            href="/"
-                            aria-label="Back to Home"
-                            className="lg:hidden apple-glass-pill inline-flex items-center justify-center w-9 h-9 rounded-full text-white active:scale-95 transition shrink-0"
-                        >
-                            <ArrowLeft className="w-4 h-4 text-[#F4DDA8]" />
-                        </Link>
-                        <Link
-                            href="/"
-                            className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink whitespace-nowrap"
-                        >
-                            <Image
-                                src={logo}
-                                alt="LawExplorer logo"
-                                className="h-6 w-6 sm:h-9 sm:w-9 shrink-0"
-                            />
-                            <span className="brand-title-fancy text-[14px] min-[390px]:text-[16px] sm:text-xl tracking-[0.06em] sm:tracking-[0.1em] truncate">
-                                {t.brand}
-                            </span>
-                        </Link>
-                    </div>
-
-                    <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-purple-100/85">
-                        <Link
-                            href="/"
-                            className="hover:text-amber-200 transition-colors whitespace-nowrap"
-                        >
-                            Home
-                        </Link>
-                        <Link
-                            href="/india"
-                            className="text-amber-200 whitespace-nowrap"
-                        >
-                            India
-                        </Link>
-                        <Link
-                            href="/chat"
-                            className="hover:text-amber-200 transition-colors whitespace-nowrap"
-                        >
-                            Law Search
-                        </Link>
-                    </nav>
-
-                    <LanguageMenu compact />
-                </div>
-            </header>
+            {/* Unified Clean Navbar */}
+            <Navbar active="india" />
 
             {/* Cinematic Full-Bleed Ladakh Hero */}
             <section className="relative w-full h-[64dvh] min-h-[380px] max-h-[640px] overflow-hidden flex items-end">
@@ -370,14 +317,6 @@ export default function BeautyOfIndiaPage() {
                 </div>
 
                 <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-8 pb-10 sm:pb-14 animate-fade-up">
-                    <Link
-                        href="/"
-                        className="inline-flex items-center gap-1.5 text-xs text-amber-200/90 hover:text-amber-100 mb-3 transition"
-                    >
-                        <ArrowLeft className="w-3.5 h-3.5" />
-                        <DecodeText text="Back to Home" />
-                    </Link>
-
                     <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-[1.08] max-w-3xl text-balance">
                         The Beauty &amp; Spirit of India
                     </h1>
@@ -697,31 +636,18 @@ export default function BeautyOfIndiaPage() {
                 </div>
             )}
 
-            {/* Quiet Footer with Terms & Privacy Icons */}
-            <footer className="w-full px-5 sm:px-8 pt-4 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:pb-4 border-t border-white/10 bg-slate-950 flex items-center justify-between gap-4 text-xs text-purple-200/80 shrink-0">
+            {/* Minimal Footer */}
+            <footer className="w-full px-5 sm:px-8 py-4 border-t border-white/10 bg-slate-950 flex items-center justify-between gap-4 text-xs text-purple-200/75 shrink-0">
                 <span>{t.copyright}</span>
-                <div className="flex items-center gap-2.5">
-                    <Link
-                        href="/terms"
-                        aria-label={t.termsOfUse}
-                        title={t.termsOfUse}
-                        className="inline-flex items-center justify-center w-10 h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg border border-white/15 bg-white/5 hover:bg-purple-900/60 text-purple-100 hover:text-amber-200 transition"
-                    >
-                        <FileText className="w-4 h-4" />
+                <div className="flex items-center gap-4">
+                    <Link href="/terms" className="hover:text-[#F4DDA8] transition">
+                        {t.termsOfUse}
                     </Link>
-                    <Link
-                        href="/privacy-policy"
-                        aria-label={t.privacyPolicy}
-                        title={t.privacyPolicy}
-                        className="inline-flex items-center justify-center w-10 h-10 sm:w-8 sm:h-8 rounded-xl sm:rounded-lg border border-white/15 bg-white/5 hover:bg-purple-900/60 text-purple-100 hover:text-amber-200 transition"
-                    >
-                        <ShieldCheck className="w-4 h-4" />
+                    <Link href="/privacy-policy" className="hover:text-[#F4DDA8] transition">
+                        {t.privacyPolicy}
                     </Link>
                 </div>
             </footer>
-
-            {/* Mobile Fixed Bottom Navigation Bar (< lg) */}
-            <MobilePublicNav active="india" />
         </div>
     );
 }

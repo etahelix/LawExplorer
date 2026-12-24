@@ -14,10 +14,19 @@ const STOP_WORDS = new Set([
     "there", "here", "must", "need", "like", "just", "very", "give", "tell",
     "explain", "know", "want", "please", "india", "indian", "constitution",
     "constitutional", "act", "law", "laws", "legal", "right", "rights",
-    "rule", "rules", "section", "sec", "clause",
+    "rule", "rules", "section", "sec", "clause", "me", "my", "mine", "you", "we", "us",
+    "they", "them", "he", "she", "it", "am", "is", "be", "do", "if", "when", "get", "got",
+    "someone", "something", "anything", "help", "say", "said", "ask", "asked",
 ]);
 
 const LEGAL_SYNONYMS = {
+    police: ["arrest", "detention", "fir", "custody", "21", "22", "173", "bnss", "crpc", "magistrate", "bail"],
+    cop: ["police", "arrest", "fir", "21", "22", "bnss"],
+    cops: ["police", "arrest", "fir", "21", "22", "bnss"],
+    officer: ["police", "public", "servant", "arrest", "22", "corruption", "bribe"],
+    stop: ["arrest", "detention", "liberty", "21", "22", "movement", "19", "motor"],
+    stopped: ["arrest", "detention", "liberty", "21", "22", "movement", "19", "motor"],
+    check: ["search", "seizure", "privacy", "21", "arrest", "22", "bnss"],
     privacy: ["life", "liberty", "personal", "21", "dpdp", "data", "protection", "puttaswamy"],
     bail: ["arrest", "detention", "liberty", "custody", "482", "483", "438", "439", "bnss", "crpc", "anticipatory"],
     anticipatory: ["bail", "482", "438", "bnss", "crpc", "pre-arrest", "arrest"],

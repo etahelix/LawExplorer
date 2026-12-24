@@ -61,8 +61,7 @@ import {
     MAJOR_AMENDMENTS_SUMMARY,
 } from "@/data/constitutionKnowledge";
 import { useLanguage } from "@/context/LanguageContext";
-import LanguageMenu from "@/components/LanguageMenu";
-import { MobileChatNav, openAppHelperSheet } from "@/components/MobileNav";
+import Navbar from "@/components/Navbar";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { DecodeText, TiltSpotlightCard } from "@/components/ShaastraFX";
 import {
@@ -1100,110 +1099,50 @@ const Chat = () => {
             <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-0">
                 <div className="shaastra-aurora opacity-30" />
             </div>
-            {/* Compact Sticky Mobile Header (< lg) — Apple Liquid Glass */}
-            <header className="lg:hidden sticky top-0 z-30 h-14 px-3.5 flex items-center justify-between gap-2 bg-[#070410]/72 backdrop-blur-2xl border-b border-white/[0.08] print:hidden">
-                <Link href="/" className="flex items-center gap-2 min-w-0 shrink">
-                    <Image
-                        src={logo}
-                        alt="lawExplorer logo"
-                        className="h-6 w-6 shrink-0"
-                    />
-                    <span className="brand-title-fancy text-[14px] min-[390px]:text-[15px] tracking-[0.06em] truncate">
-                        {t.brand}
-                    </span>
-                </Link>
+            {/* Single Unified Top Navbar */}
+            <Navbar active="chat" onSignOut={handleSignOut} />
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                        type="button"
-                        onClick={() => setSosOpen(true)}
-                        aria-label="Open emergency helplines"
-                        className="apple-glass-pill inline-flex items-center gap-1 h-9 px-2.5 rounded-full text-[#F4DDA8] text-[11px] font-semibold tracking-wide active:scale-95 transition cursor-pointer shrink-0"
+            {/* Clean Inline Workspace Switch (Ask Law · Articles · Saved) */}
+            <div className="relative z-20 w-full max-w-7xl mx-auto fluid-px pt-4 print:hidden">
+                <div className="flex items-center gap-6 border-b border-white/[0.1] text-sm overflow-x-auto no-scrollbar">
+                    {[
+                        { id: "search", label: "Ask Law" },
+                        { id: "constitution", label: "Constitution Articles" },
+                        { id: "saved", label: `History (${history.length})`, mobileOnly: true },
+                    ].map((tab) => {
+                        const isActive = activeTab === tab.id;
+                        return (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setActiveTab(tab.id)}
+                                className={`${tab.mobileOnly ? "lg:hidden " : ""}pb-2.5 border-b-2 font-semibold whitespace-nowrap transition cursor-pointer ${
+                                    isActive
+                                        ? "border-[#E8C98A] text-[#F4DDA8]"
+                                        : "border-transparent text-white/60 hover:text-white"
+                                }`}
+                            >
+                                {tab.label}
+                            </button>
+                        );
+                    })}
+                    <Link
+                        href="/constitution"
+                        className="pb-2.5 border-b-2 border-transparent font-semibold text-white/60 hover:text-[#F4DDA8] whitespace-nowrap transition ml-auto"
                     >
-                        <PhoneCall className="w-3.5 h-3.5 shrink-0" />
-                        <span className="hidden min-[370px]:inline">SOS</span>
-                    </button>
-                    <LanguageMenu compact />
-                    <button
-                        type="button"
-                        onClick={handleSignOut}
-                        aria-label="Sign out"
-                        className="apple-glass-pill inline-flex items-center justify-center w-9 h-9 rounded-full text-white/80 active:scale-95 transition cursor-pointer shrink-0"
-                    >
-                        <LogOut className="w-3.5 h-3.5" />
-                    </button>
-                </div>
-            </header>
-
-            {/* Desktop Header (lg+) — Clean & Focused */}
-            <header className="hidden lg:block bg-[#080414]/95 border-b border-white/10 py-3.5 px-6 print:hidden">
-                <div className="max-w-7xl mx-auto flex flex-row items-center justify-between gap-4">
-                    <Link href="/" className="flex flex-row items-center gap-3 shrink-0 group">
-                        <Image
-                            src={logo}
-                            alt="lawExplorer logo"
-                            className="h-9 w-9 shrink-0 transition-transform duration-300 group-hover:scale-105"
-                        />
-                        <div className="flex flex-col leading-tight">
-                            <span className="brand-title-fancy text-xl whitespace-nowrap">
-                                {t.brand}
-                            </span>
-                            <span className="text-[10px] uppercase tracking-[0.2em] text-[#E8C98A]/75 whitespace-nowrap">
-                                Indian Legal Companion
-                            </span>
-                        </div>
+                        Read Full 402-Page PDF →
                     </Link>
-
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-1 p-1 bg-[#120926] border border-white/10 rounded-xl">
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab("search")}
-                                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold transition whitespace-nowrap shrink-0 cursor-pointer ${
-                                    activeTab === "search"
-                                        ? "bg-[#E8C98A] text-[#0b0614]"
-                                        : "text-white/75 hover:text-white"
-                                }`}
-                            >
-                                <Search className="w-3.5 h-3.5" />
-                                Ask a Law
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab("constitution")}
-                                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-sm font-semibold transition whitespace-nowrap shrink-0 cursor-pointer ${
-                                    activeTab === "constitution"
-                                        ? "bg-[#E8C98A] text-[#0b0614]"
-                                        : "text-white/75 hover:text-white"
-                                }`}
-                            >
-                                <BookOpen className="w-3.5 h-3.5" />
-                                Articles
-                            </button>
-                        </div>
-
-                        <LanguageMenu compact />
-
-                        <button
-                            type="button"
-                            onClick={handleSignOut}
-                            className="flex items-center gap-1.5 text-xs font-medium bg-white/[0.04] hover:bg-red-950/60 border border-white/12 text-white/85 px-3.5 py-2.5 rounded-xl transition whitespace-nowrap shrink-0 cursor-pointer"
-                        >
-                            <LogOut className="w-3.5 h-3.5" />
-                            Sign Out
-                        </button>
-                    </div>
                 </div>
-            </header>
+            </div>
 
             {/* Spacer intentionally clean — emergency helplines live in the quiet footer below */}
 
             {/* Main Content */}
             <div
-                className={`relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 lg:pb-16 pt-4 lg:pt-6 grid grid-cols-1 lg:grid-cols-[1fr_330px] gap-6 ${
+                className={`relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 lg:pb-16 pt-5 lg:pt-6 grid grid-cols-1 lg:grid-cols-[1fr_330px] gap-6 ${
                     activeTab === "search"
-                        ? "pb-[calc(10.5rem+env(safe-area-inset-bottom))]"
-                        : "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
+                        ? "pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
+                        : "pb-[calc(2.25rem+env(safe-area-inset-bottom))]"
                 }`}
             >
                 <main className="min-w-0">
@@ -1252,54 +1191,20 @@ const Chat = () => {
                                     />
                                     <div className="flex items-center gap-2 shrink-0">
                                         <button
-                                            type="button"
-                                            onClick={handleVoiceInput}
-                                            title={isListening ? "Stop voice input" : "Speak your question"}
-                                            aria-label={isListening ? "Stop voice input" : "Speak your question"}
-                                            className={`inline-flex items-center justify-center p-3 rounded-lg border transition shrink-0 cursor-pointer ${
-                                                isListening
-                                                    ? "bg-red-600/80 border-red-400 text-white"
-                                                    : "bg-[#1e0f3d] border-purple-400/30 text-purple-200 hover:text-white hover:bg-[#321863]"
-                                            }`}
-                                        >
-                                            {isListening ? (
-                                                <MicOff className="w-4 h-4" />
-                                            ) : (
-                                                <Mic className="w-4 h-4" />
-                                            )}
-                                        </button>
-                                        <button
                                             type="submit"
                                             disabled={loading}
-                                            className="btn-shimmer bg-[#E8C98A] hover:bg-[#f2d9a4] disabled:opacity-50 text-[#0b0614] font-bold text-sm px-6 py-3 rounded-xl cursor-pointer whitespace-nowrap transition"
+                                            className="btn-shimmer apple-cta-gold disabled:opacity-50 text-[#0b0614] font-bold text-sm px-7 py-3 rounded-full cursor-pointer whitespace-nowrap transition"
                                         >
-                                            {loading ? "Searching..." : "Search Law"}
+                                            {loading ? "Searching..." : "Ask Law"}
                                         </button>
                                     </div>
                                 </div>
                             </form>
 
-                            {/* Desktop Quick Suggestions — 4 clean single-row options */}
-                            <div className="hidden lg:flex flex-wrap gap-2 print:hidden">
-                                {QUICK_QUERIES.map((q) => (
-                                    <button
-                                        key={q}
-                                        type="button"
-                                        onClick={() => {
-                                            setPrompt({ data: q });
-                                            runSearch(q);
-                                        }}
-                                        className="text-xs bg-white/[0.04] hover:bg-[#E8C98A]/15 border border-white/12 hover:border-[#E8C98A]/35 text-white/80 hover:text-[#F2DFB4] px-3.5 py-1.5 rounded-full transition cursor-pointer"
-                                    >
-                                        {q}
-                                    </button>
-                                ))}
-                            </div>
-
-                            {/* Mobile Photo Hero & 2x2 Real-Photo Topic Cards (< lg) */}
+                            {/* Spacious Mobile Editorial Hero & Horizontal Swipe Photo Cards (< lg) */}
                             {!hasSearchResults && !loading && (
-                                <section className="lg:hidden pt-1 pb-2 space-y-3.5">
-                                    <div className="relative h-48 w-full rounded-[28px] overflow-hidden shadow-[0_16px_40px_rgba(0,0,0,0.45)] border border-white/[0.12]">
+                                <section className="lg:hidden pt-1 pb-4 space-y-6">
+                                    <div className="relative h-56 w-full rounded-[30px] overflow-hidden shadow-[0_18px_48px_rgba(0,0,0,0.48)] border border-white/[0.12]">
                                         <Image
                                             src={rashtrapatiImg}
                                             alt="Rashtrapati Bhavan and Kartavya Path in New Delhi at twilight"
@@ -1310,69 +1215,75 @@ const Chat = () => {
                                         />
                                         <div
                                             aria-hidden="true"
-                                            className="absolute inset-0 bg-gradient-to-t from-[#05020C] via-[#05020C]/45 to-[#05020C]/15"
+                                            className="absolute inset-0 bg-gradient-to-t from-[#05020C] via-[#05020C]/42 to-transparent"
                                         />
-                                        <div className="absolute inset-x-0 bottom-0 p-4 space-y-1">
-                                            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#E8C98A]">
-                                                <span className="w-4 h-px bg-[#E8C98A]" />
+                                        <div className="absolute inset-x-0 bottom-0 p-5 space-y-1.5">
+                                            <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#F4DDA8]">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-[#E8C98A]" />
                                                 <span>Constitution &amp; Central Acts</span>
                                             </div>
-                                            <h1 className="font-editorial text-[1.55rem] leading-[1.12] font-bold text-white">
+                                            <h1 className="font-editorial text-[1.75rem] leading-[1.15] font-bold text-white">
                                                 Know your rights in plain words.
                                             </h1>
                                         </div>
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-3">
-                                        {MOBILE_TOPICS.map((topic, idx) => {
-                                            const Icon = topic.icon;
-                                            return (
-                                                <TiltSpotlightCard
-                                                    as="button"
-                                                    key={topic.label}
-                                                    type="button"
-                                                    maxTilt={6}
-                                                    onClick={() => {
-                                                        setPrompt({ data: topic.query });
-                                                        runSearch(topic.query);
-                                                    }}
-                                                    className={`glow-border-card relative h-36 rounded-2xl overflow-hidden border border-white/15 text-left active:scale-[0.98] transition shadow-lg cursor-pointer group ${
-                                                        idx === 0
-                                                            ? "animate-fade-up"
-                                                            : idx === 1
-                                                              ? "animate-fade-up-delay-1"
-                                                              : idx === 2
-                                                                ? "animate-fade-up-delay-2"
-                                                                : "animate-fade-up-delay-3"
-                                                    }`}
-                                                >
-                                                    <Image
-                                                        src={topic.image}
-                                                        alt={topic.alt}
-                                                        fill
-                                                        sizes="50vw"
-                                                        className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                                                    />
-                                                    <div
-                                                        aria-hidden="true"
-                                                        className="absolute inset-0 bg-gradient-to-t from-[#05020C]/95 via-[#05020C]/48 to-[#05020C]/15"
-                                                    />
-                                                    <div className="relative z-10 h-full p-3.5 flex flex-col justify-between">
-                                                        <div className="w-8 h-8 rounded-xl bg-[#0b0614]/70 backdrop-blur-md border border-[#E8C98A]/35 flex items-center justify-center text-[#E8C98A]">
-                                                            <Icon className="w-4 h-4" />
-                                                        </div>
-                                                        <div>
-                                                            <div className="text-sm font-bold text-white leading-tight drop-shadow">
-                                                                {topic.label}
+                                    <div className="space-y-3">
+                                        <div className="flex items-center justify-between px-1">
+                                            <h2 className="font-editorial text-[18px] font-bold text-white">
+                                                Common Legal Topics
+                                            </h2>
+                                            <span className="text-[12px] text-white/50">
+                                                Swipe →
+                                            </span>
+                                        </div>
+                                        <div className="flex items-stretch gap-4 overflow-x-auto no-scrollbar touch-scroll snap-x snap-mandatory -mx-4 px-4 pb-2">
+                                            {MOBILE_TOPICS.map((topic, idx) => {
+                                                const Icon = topic.icon;
+                                                return (
+                                                    <TiltSpotlightCard
+                                                        as="button"
+                                                        key={topic.label}
+                                                        type="button"
+                                                        maxTilt={5}
+                                                        onClick={() => {
+                                                            setPrompt({ data: topic.query });
+                                                            runSearch(topic.query);
+                                                        }}
+                                                        className={`snap-center shrink-0 w-[76vw] max-w-[290px] h-52 glow-border-card relative rounded-[26px] overflow-hidden border border-white/[0.12] text-left active:scale-[0.98] transition shadow-xl cursor-pointer group ${
+                                                            idx === 0
+                                                                ? "animate-fade-up"
+                                                                : "animate-fade-up-delay-1"
+                                                        }`}
+                                                    >
+                                                        <Image
+                                                            src={topic.image}
+                                                            alt={topic.alt}
+                                                            fill
+                                                            sizes="80vw"
+                                                            className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                                                        />
+                                                        <div
+                                                            aria-hidden="true"
+                                                            className="absolute inset-0 bg-gradient-to-t from-[#05020C]/95 via-[#05020C]/42 to-transparent"
+                                                        />
+                                                        <div className="relative z-10 h-full p-5 flex flex-col justify-between">
+                                                            <div className="w-10 h-10 rounded-full apple-glass-pill flex items-center justify-center text-[#F4DDA8]">
+                                                                <Icon className="w-4 h-4" />
                                                             </div>
-                                                            <div className="text-[11px] text-white/75 mt-0.5 leading-snug">
-                                                                {topic.sub}
+                                                            <div>
+                                                                <div className="text-[19px] font-bold text-white leading-tight drop-shadow">
+                                                                    {topic.label}
+                                                                </div>
+                                                                <div className="text-[13px] text-white/80 mt-1 leading-snug">
+                                                                    {topic.sub}
+                                                                </div>
                                                             </div>
                                                         </div>
-                                                    </div>
-                                                </TiltSpotlightCard>
-                                            );
-                                        })}
+                                                    </TiltSpotlightCard>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
                                 </section>
                             )}
@@ -1510,50 +1421,47 @@ const Chat = () => {
                                 </div>
                             )}
 
-                            {/* Full formatted Advocate Response */}
+                            {/* Full formatted Advocate Response + Clickable PDF Citations */}
                             {response && (
                                 <div className="glow-border-card animate-fade-up-delay-1 bg-[#110822] border border-purple-400/30 rounded-2xl sm:rounded-xl p-4 sm:p-6 space-y-4">
-                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-purple-400/20">
+                                    <div className="flex items-center justify-between gap-3 pb-3 border-b border-purple-400/20">
                                         <h2 className="font-editorial text-lg sm:text-xl font-bold text-purple-200">
                                             {t.analysisHeading}
                                         </h2>
-                                        <div className="flex items-center gap-2 print:hidden">
-                                            <button
-                                                type="button"
-                                                onClick={handleReadAloud}
-                                                className="flex items-center gap-1.5 text-xs bg-white/[0.05] hover:bg-white/10 border border-white/12 text-white/85 px-3 min-h-[36px] sm:min-h-0 sm:py-1.5 rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer"
-                                            >
-                                                {isSpeaking ? (
-                                                    <>
-                                                        <VolumeX className="w-3.5 h-3.5 text-[#E8C98A]" />
-                                                        Stop
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Volume2 className="w-3.5 h-3.5 text-[#E8C98A]" />
-                                                        Listen
-                                                    </>
-                                                )}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={handleCopyAnswer}
-                                                className="flex items-center gap-1.5 text-xs bg-white/[0.05] hover:bg-white/10 border border-white/12 text-white/85 px-3 min-h-[36px] sm:min-h-0 sm:py-1.5 rounded-lg transition whitespace-nowrap shrink-0 cursor-pointer"
-                                            >
-                                                {copied ? (
-                                                    <>
-                                                        <Check className="w-3.5 h-3.5 text-emerald-300" />
-                                                        Copied
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Copy className="w-3.5 h-3.5 text-[#E8C98A]" />
-                                                        Copy
-                                                    </>
-                                                )}
-                                            </button>
-                                        </div>
+                                        <Link
+                                            href="/constitution"
+                                            className="text-xs font-semibold text-[#F4DDA8] hover:underline whitespace-nowrap shrink-0"
+                                        >
+                                            Full PDF →
+                                        </Link>
                                     </div>
+
+                                    {lawMeta?.guide?.applicableProvisions?.length > 0 && (
+                                        <div className="rounded-xl bg-[#0c0618] border border-[#E8C98A]/25 p-3.5 space-y-2">
+                                            <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#F4DDA8]">
+                                                Constitution of India PDF &amp; Law Citations
+                                            </div>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                {lawMeta.guide.applicableProvisions
+                                                    .slice(0, 6)
+                                                    .map((prov) => (
+                                                        <Link
+                                                            key={prov.id || prov.citation}
+                                                            href={prov.pdfAppUrl || "/constitution"}
+                                                            className="flex items-center justify-between gap-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] px-3 py-2 text-xs transition"
+                                                        >
+                                                            <span className="text-white/90 font-medium truncate">
+                                                                {prov.citation}
+                                                            </span>
+                                                            <span className="text-[#F4DDA8] font-semibold whitespace-nowrap shrink-0">
+                                                                {prov.pdfPage ? `PDF p.${prov.pdfPage}` : "View"}
+                                                            </span>
+                                                        </Link>
+                                                    ))}
+                                            </div>
+                                        </div>
+                                    )}
+
                                     <div className="space-y-4">
                                         {renderFormattedText(response)}
                                     </div>
@@ -1751,16 +1659,25 @@ const Chat = () => {
                                     aria-hidden="true"
                                     className="absolute inset-0 bg-gradient-to-t from-[#05020C]/95 via-[#05020C]/78 to-[#05020C]/62"
                                 />
-                                <div className="relative z-10 p-5 sm:p-6 space-y-2">
-                                    <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#E8C98A]">
+                                <div className="relative z-10 fluid-card-p space-y-3">
+                                    <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F4DDA8]">
                                         Supreme Law of India
                                     </div>
-                                    <h2 className="font-editorial text-2xl font-bold text-white">
+                                    <h2 className="font-editorial text-[clamp(1.4rem,4vw,1.85rem)] font-bold text-white">
                                         {CONSTITUTION_PREAMBLE.title}
                                     </h2>
-                                    <p className="text-sm sm:text-base text-white/90 leading-relaxed italic">
+                                    <p className="text-[clamp(0.9rem,2.4vw,1.05rem)] text-white/90 leading-relaxed italic">
                                         {CONSTITUTION_PREAMBLE.text}
                                     </p>
+                                    <div className="pt-1 flex flex-wrap items-center gap-2.5">
+                                        <Link
+                                            href="/constitution"
+                                            className="apple-cta-gold inline-flex items-center gap-2 h-10 px-5 rounded-full text-xs sm:text-sm font-bold text-[#110b19] active:scale-95 transition whitespace-nowrap"
+                                        >
+                                            <BookOpen className="w-4 h-4 shrink-0" />
+                                            <span>View Complete Constitution PDF (402 Pages)</span>
+                                        </Link>
+                                    </div>
                                 </div>
                             </div>
 
@@ -2150,42 +2067,26 @@ const Chat = () => {
                 </div>
             )}
 
-            {/* Pinned-Above-Dock Apple Liquid Glass Mobile Search Capsule (< lg) */}
+            {/* Single Clean Apple Liquid Glass Mobile Search Capsule (< lg) */}
             {activeTab === "search" && (
                 <form
                     onSubmit={handleClick}
-                    className="lg:hidden fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 px-4 print:hidden"
+                    className="lg:hidden fixed inset-x-0 bottom-[calc(0.85rem+env(safe-area-inset-bottom))] z-30 px-4 print:hidden"
                 >
-                    <div className="apple-glass max-w-[380px] mx-auto flex items-center gap-1.5 p-1.5 pl-4 rounded-full">
+                    <div className="apple-glass max-w-[440px] mx-auto flex items-center gap-1.5 p-1.5 pl-5 rounded-full">
                         <input
                             type="text"
                             name="data"
                             value={prompt.data}
                             onChange={handleChange}
-                            placeholder="Ask any Indian law..."
+                            placeholder="Ask anything from the Constitution & laws..."
                             aria-label="Ask about any Indian law"
                             className="flex-1 min-w-0 bg-transparent text-[15px] text-white placeholder:text-white/45 py-2 focus:outline-none"
                         />
                         <button
-                            type="button"
-                            onClick={handleVoiceInput}
-                            aria-label={isListening ? "Stop voice input" : "Speak your question"}
-                            className={`inline-flex items-center justify-center w-10 h-10 rounded-full transition shrink-0 cursor-pointer active:scale-95 ${
-                                isListening
-                                    ? "bg-red-500 text-white"
-                                    : "bg-white/[0.1] text-white/85 active:bg-white/20"
-                            }`}
-                        >
-                            {isListening ? (
-                                <MicOff className="w-4 h-4" />
-                            ) : (
-                                <Mic className="w-4 h-4" />
-                            )}
-                        </button>
-                        <button
                             type="submit"
                             disabled={loading}
-                            aria-label="Search law"
+                            aria-label="Ask law"
                             className="apple-cta-gold inline-flex items-center justify-center w-10 h-10 rounded-full text-[#110b19] font-bold disabled:opacity-50 active:scale-95 transition shrink-0 cursor-pointer"
                         >
                             <ArrowUp className="w-5 h-5" strokeWidth={2.5} />
@@ -2265,15 +2166,6 @@ const Chat = () => {
                     ))}
                 </div>
             </footer>
-
-            {/* Mobile Fixed Floating Pill Navigation Dock (< lg) */}
-            <MobileChatNav
-                activeTab={activeTab}
-                onSelectTab={(tab) => {
-                    setVaultOpen(false);
-                    setActiveTab(tab);
-                }}
-            />
         </div>
     );
 };

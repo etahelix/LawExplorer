@@ -1,10 +1,26 @@
-// Pure JavaScript grounded Gemini legal synthesis engine
-// Ported from https://github.com/Surya-Narayanan-K-S/12.git (server.ts & internal/ai/gemini.go)
+// Pure JavaScript PDF-grounded Gemini legal engine
+// Grounds every answer in the complete 402-page Constitution of India PDF (May 2026)
+// plus verified Central Act provisions (BNS/BNSS/BSA/IT/Consumer/Labour/Family/etc.).
 
 import { getGeminiClient } from "@/lib/gemini";
-import { sanitizeHttpUrl } from "@/lib/lawBookEngine";
+import { getLawBookIndex, sanitizeHttpUrl } from "@/lib/lawBookEngine";
 
 export const LAW_BOOK_GEMINI_MODEL = "gemini-helium";
+export const CONSTITUTION_PDF_PATH =
+    "/assets/aistudio/c9fe9c9b6840524844316f74bb1c556c_4c8e9368.pdf";
+
+const BACKBONE_IDS = [
+    "preamble",
+    "art-14",
+    "art-19",
+    "art-21",
+    "art-22",
+    "art-32",
+    "art-39a",
+    "art-51a",
+    "art-226",
+    "art-300a",
+];
 
 const LANG_NAME_MAP = {
     en: "English",
@@ -25,14 +41,9 @@ function safeString(raw, maxLen) {
 
 function stripJsonFences(rawText) {
     let s = String(rawText || "").trim();
-    if (s.startsWith("```json")) {
-        s = s.slice(7);
-    } else if (s.startsWith("```")) {
-        s = s.slice(3);
-    }
-    if (s.endsWith("```")) {
-        s = s.slice(0, -3);
-    }
+    if (s.startsWith("```json")) s = s.slice(7);
+    else if (s.startsWith("```")) s = s.slice(3);
+    if (s.endsWith("```")) s = s.slice(0, -3);
     return s.trim();
 }
 
@@ -97,22 +108,92 @@ async function callGeminiWithRetry(gemini, payload, maxAttempts = 2) {
     throw lastError;
 }
 
-export function buildDeterministicLawGuide(query, retrievedEntries, crosswalk, noteText) {
-    const provisions = retrievedEntries.slice(0, 8).map((e) => ({
-        id: e.id,
-        citation: e.citation || e.displayLabel || e.title,
-        title: e.title,
-        relevance:
-            e.transitionNote ||
-            (e.sourceType === "verbatim_pdf"
-                ? "Verbatim bare-act match from the Constitution of India."
-                : `Matched statutory summary from ${e.actShortName || e.actName || "Indian Law Corpus"}.`),
-        actShortName: e.actShortName || "Constitution of India",
-        sourceType: e.sourceType || "verbatim_pdf",
-        enforcementStatus: e.enforcementStatus || e.status || "in_force",
-        transitionNote: e.transitionNote || "",
-        officialUrl: sanitizeHttpUrl(e.officialUrl),
-    }));
+function buildPdfLinks(entry) {
+    const pageNum = Number(entry?.pageStart);
+    if (Number.isFinite(pageNum) && pageNum >= 1 && pageNum <= 402) {
+        return {
+            pdfPage: pageNum,
+            pdfAppUrl: `/constitution?page=${pageNum}`,
+            directPdfUrl: `${CONSTITUTION_PDF_PATH}#page=${pageNum}`,
+        };
+    }
+    return {
+        pdfPage: null,
+        pdfAppUrl: "/constitution",
+        directPdfUrl: CONSTITUTION_PDF_PATH,
+    };
+}
+
+/**
+ * Ensures every single query — even unusual or conversational ones — always carries
+ * verbatim passages from the Constitution of India PDF (May 2026).
+ */
+export function ensurePdfGroundedEntries(retrievedEntries = []) {
+    const index = getLawBookIndex();
+    const seen = new Set();
+    const combined = [];
+
+    for (const entry of retrievedEntries) {
+        if (entry?.id && !seen.has(entry.id)) {
+            seen.add(entry.id);
+            combined.push(entry);
+        }
+    }
+
+    // Guarantee at least 3 verbatim Constitution PDF excerpts are always in context
+    const verbatimCount = combined.filter(
+        (e) => e.sourceType === "verbatim_pdf" && e.pageStart,
+    ).length;
+
+    if (verbatimCount < 3 || combined.length < 5) {
+        for (const id of BACKBONE_IDS) {
+            if (combined.length >= 16) break;
+            const entry = index.byId.get(id);
+            if (entry && !seen.has(entry.id)) {
+                seen.add(entry.id);
+                combined.push(entry);
+            }
+        }
+    }
+
+    return combined;
+}
+
+export function buildDeterministicLawGuide(
+    query,
+    retrievedEntries,
+    crosswalk,
+    noteText,
+) {
+    const groundedEntries = ensurePdfGroundedEntries(retrievedEntries);
+    const provisions = groundedEntries.slice(0, 8).map((e) => {
+        const links = buildPdfLinks(e);
+        const excerpt = String(e.text || "").replace(/\s+/g, " ").trim().slice(0, 320);
+        return {
+            id: e.id,
+            citation: e.citation || e.displayLabel || e.title,
+            title: e.title,
+            relevance:
+                excerpt ||
+                e.transitionNote ||
+                (e.sourceType === "verbatim_pdf"
+                    ? "Verbatim provision from the Constitution of India PDF."
+                    : `Statutory summary from ${e.actShortName || e.actName || "Indian Law Corpus"}.`),
+            actShortName: e.actShortName || "Constitution of India",
+            sourceType: e.sourceType || "verbatim_pdf",
+            enforcementStatus: e.enforcementStatus || e.status || "in_force",
+            transitionNote: e.transitionNote || "",
+            officialUrl: sanitizeHttpUrl(e.officialUrl),
+            pdfPage: links.pdfPage,
+            pdfAppUrl: links.pdfAppUrl,
+            directPdfUrl: links.directPdfUrl,
+        };
+    });
+
+    const topEntry = provisions[0];
+    const pdfSummaryRef = topEntry?.pdfPage
+        ? ` See page ${topEntry.pdfPage} of the Constitution of India PDF for the verbatim text.`
+        : "";
 
     const notes = crosswalk.slice(0, 4).map(
         (m) =>
@@ -121,67 +202,69 @@ export function buildDeterministicLawGuide(query, retrievedEntries, crosswalk, n
 
     if (provisions.some((p) => p.sourceType === "research_summary")) {
         notes.push(
-            "Some entries are curated statutory summaries; verify exact bare-act text on India Code (indiacode.nic.in) before filing.",
+            "Statutory summaries of non-constitutional Central Acts should also be cross-checked on India Code (indiacode.nic.in) before formal filing.",
         );
     }
 
     if (notes.length === 0) {
-        notes.push("Check applicable state amendments and Gazette notifications before relying on a provision.");
+        notes.push(
+            "All constitutional citations link straight to the bundled 402-page Constitution of India PDF (As on 1st May, 2026).",
+        );
     }
 
     return {
         query,
         summary:
             noteText ||
-            (provisions.length > 0
-                ? `Retrieved ${provisions.length} directly matching provision(s) from the Indian law book for "${query}".`
-                : `No direct statutory provision matched "${query}". Try searching with an Article number, Act name, or plain description.`),
+            `Grounded legal guidance for "${query}" from the Constitution of India PDF and Central Acts.${pdfSummaryRef}`,
         applicableProvisions: provisions,
         remedies: [
-            "Emergency help: 112 | Cybercrime fraud: 1930 | Women helpline: 181 | Childline: 1098 | Consumer helpline: 1915.",
-            "Consult a qualified advocate or claim free legal aid through DLSA/NALSA under Article 39A of the Constitution.",
+            "Constitutional Remedy: Approach the High Court under Article 226 (PDF) or the Supreme Court under Article 32 (PDF) for violation of Fundamental Rights.",
+            "Free Legal Aid: Claim free legal representation through DLSA / NALSA under Article 39A of the Constitution.",
+            "Helplines: Emergency 112 | Cyber/UPI Fraud 1930 | Women 181 | Childline 1098 | Consumer 1915.",
         ],
         stepByStepGuide: [
             {
                 step: 1,
-                title: "Verify Governing Statute & Date",
-                description:
-                    "Check whether the incident occurred before or after 1 July 2024 (BNS/BNSS/BSA transition; BNSS s. 531 saves earlier proceedings).",
-                authorityOrForum: "India Code / Gazette of India",
+                title: "Verify the Exact Provision in the PDF",
+                description: topEntry?.pdfPage
+                    ? `Open page ${topEntry.pdfPage} of the Constitution of India PDF to read ${topEntry.citation} verbatim, and note whether any post-1 July 2024 BNS/BNSS/BSA transition applies.`
+                    : "Review the matched Articles and Central Act sections listed below and confirm the incident date (BNSS s. 531 saves pre-1 July 2024 proceedings).",
+                authorityOrForum: "Constitution of India PDF / India Code",
             },
             {
                 step: 2,
                 title: "Preserve Evidence Properly",
                 description:
-                    "Keep receipts, screenshots, FIR copies, and electronic records. For post-1 July 2024 digital evidence, obtain a BSA Section 63 certificate.",
-                authorityOrForum: "Investigating Officer / Trial Court",
+                    "Keep receipts, messages, screenshots, notices, and FIR copies. For electronic evidence produced after 1 July 2024, attach a BSA Section 63 certificate (formerly IEA Section 65B).",
+                authorityOrForum: "Police / Investigating Officer / Court",
             },
             {
                 step: 3,
-                title: "Approach the Right Legal Forum",
+                title: "File Before the Proper Forum",
                 description:
-                    "File a Zero FIR/e-FIR, consumer complaint, civil suit, tribunal claim, or High Court/Supreme Court writ (Art. 226/32) as applicable.",
-                authorityOrForum: "Police Station / Magistrate / Court / Tribunal",
+                    "Approach the local Police Station (Zero FIR / e-FIR under BNSS s. 173), Consumer Commission, Civil Court, Tribunal, High Court (Art. 226), or Supreme Court (Art. 32).",
+                authorityOrForum: "Police / Magistrate / High Court / Tribunal",
             },
         ],
         requiredDocuments: [
             "Identity proof and chronological written summary of facts",
-            "Relevant notices, contracts, receipts, or prior orders",
-            "Digital records with BSA Section 63 (formerly IEA 65B) certification",
+            "Supporting receipts, agreements, notices, or prior orders",
+            "Electronic records with BSA Section 63 certification",
         ],
         limitationsAndNotes: notes,
         disclaimer:
-            "Informational guidance grounded in Indian law book provisions; not formal legal advice. Consult a licensed advocate.",
+            "Informational legal guidance grounded in the bundled Constitution of India PDF (402 pages, May 2026) and Indian Central Acts. Not formal legal advice.",
         groundedCount: provisions.length,
         engine: "lawbook-js",
-        modelUsed: "bm25-retrieval-only",
+        modelUsed: "pdf-rag-retrieval",
         generatedAt: new Date().toISOString(),
     };
 }
 
 /**
- * Generates a strictly grounded legal answer using Gemini (`gemini-helium`) via
- * `@google/genai` Interactions API and structured JSON schema.
+ * Generates a strictly PDF-grounded legal answer for ANY user query using
+ * Gemini (`gemini-helium`) via `@google/genai` Interactions API.
  */
 export async function generateGroundedLawGuide({
     query,
@@ -191,8 +274,9 @@ export async function generateGroundedLawGuide({
     lang = "en",
 }) {
     const langName = LANG_NAME_MAP[lang] || "English";
+    const groundedEntries = ensurePdfGroundedEntries(retrievedEntries);
     const byId = new Map();
-    for (const entry of retrievedEntries) {
+    for (const entry of groundedEntries) {
         if (entry?.id) byId.set(entry.id, entry);
     }
 
@@ -200,26 +284,32 @@ export async function generateGroundedLawGuide({
     if (!gemini) {
         const fallback = buildDeterministicLawGuide(
             query,
-            retrievedEntries,
+            groundedEntries,
             crosswalk,
-            "AI synthesis is currently unavailable because GEMINI_API_KEY is not configured on the server. Below are the exact retrieved provisions from the Indian law book.",
+            "",
         );
-        return { guide: fallback, aiUsed: false, aiError: "GEMINI_API_KEY not configured on server" };
+        return { guide: fallback, aiUsed: false };
     }
 
-    const contextBlocks = retrievedEntries.slice(0, 12).map((entry) => {
+    const contextBlocks = groundedEntries.slice(0, 15).map((entry) => {
         const srcLabel =
-            entry.sourceType === "research_summary" ? "RESEARCH_SUMMARY" : "VERBATIM_PDF";
-        const textSnippet = String(entry.text || "").replace(/\s+/g, " ").trim().slice(0, 1800);
+            entry.sourceType === "research_summary"
+                ? "CENTRAL_ACT_SUMMARY"
+                : "CONSTITUTION_PDF_VERBATIM";
+        const pageRef = entry.pageStart ? `PDF Page ${entry.pageStart}` : "N/A";
+        const textSnippet = String(entry.text || "")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 1600);
         return [
             `ID: ${entry.id}`,
             `Citation: ${entry.citation || entry.displayLabel || entry.title}`,
+            `PDF Page: ${pageRef}`,
             `Act: ${entry.actName || entry.actShortName || "Constitution of India"}`,
             `Provenance: ${srcLabel}`,
             `Status: ${entry.status || "active"}${entry.statusNote ? ` — ${entry.statusNote}` : ""}`,
             `Enforcement: ${entry.enforcementStatus || "in_force"}${entry.transitionNote ? ` — ${entry.transitionNote}` : ""}`,
             entry.equivalentProvision ? `Equivalent: ${entry.equivalentProvision}` : "",
-            entry.officialUrl ? `Official URL: ${entry.officialUrl}` : "",
             `Title: ${entry.title}`,
             `Text: ${textSnippet}`,
         ]
@@ -238,25 +328,26 @@ export async function generateGroundedLawGuide({
             : "None directly matched.";
 
     const systemInstruction = [
-        "You are LawExplorer, an Indian legal research assistant grounded STRICTLY in the provided statutory law book excerpts and legislative crosswalk.",
-        `Write all citizen-facing prose (summary, relevance, remedies, stepByStepGuide, requiredDocuments, limitationsAndNotes) clearly in ${langName}, while keeping official section citations accurate (e.g., Article 21, BNS s. 103, BNSS s. 528, BSA s. 63).`,
-        "Rules:",
-        "1. Cite ONLY provision IDs that appear in the provided context inside applicableProvisions. Never invent IDs, section numbers, or case holdings.",
-        "2. Distinguish provenance honestly: VERBATIM_PDF entries are verbatim from the official Constitution of India PDF; RESEARCH_SUMMARY entries are curated statutory summaries — explicitly note they should be verified on India Code (indiacode.nic.in).",
-        "3. Respect enforcement status and transition traps strictly. Explicitly warn about major re-numberings (e.g., CrPC 482 Inherent Powers -> BNSS 528, NOT BNSS 482; CrPC 438 Anticipatory Bail -> BNSS 482; CrPC 154 -> BNSS 173; IEA 65B -> BSA 63; IPC 302 -> BNS 103; IPC 420 -> BNS 318(4); IPC 498A -> BNS 85; BNSS 531 saves pre-1 July 2024 proceedings).",
-        "4. Never fabricate verbatim bare-act quotations for RESEARCH_SUMMARY statutes.",
-        "5. Give practical, citizen-friendly steps referencing real forums and helplines (112 emergency, 1930 cybercrime, 181 women, 1098 child, 1915 consumer, Police/Magistrate, High Court Art. 226, Supreme Court Art. 32, Consumer Commission, NCLT, NGT, ICC/POSH, DLSA Art. 39A).",
-        "6. Return strictly valid JSON matching the requested schema with no markdown fences.",
+        "You are NyayaPath, an expert Indian Constitutional & Legal AI assistant grounded strictly in the official 402-page Constitution of India PDF (As on 1st May, 2026, Sixth Pocket-Size Diglot Edition) and verified Indian Central Acts provided below.",
+        `Write all citizen-facing prose clearly in ${langName}, keeping official citations exact (e.g., Constitution Art. 21, PDF p. 42, BNS s. 103, BNSS s. 528, BSA s. 63).`,
+        "CRITICAL RULES:",
+        "1. Answer ANY question the user asks — whether it is a specific crime, everyday problem, constitutional principle, rights inquiry, or broad/unusual question — by connecting it directly to the MOST relevant provisions in the provided PDF excerpts and Indian laws.",
+        "2. Inside applicableProvisions, cite ONLY provision IDs that appear in the context below. Always include at least one CONSTITUTION_PDF_VERBATIM provision with its PDF page number when relevant.",
+        "3. Quote or paraphrase the real law accurately from the provided excerpts, mention PDF page numbers in your summary (e.g., 'PDF p. 42'), and distinguish verbatim Constitution PDF text from curated Central Act summaries.",
+        "4. Always alert the user to critical post-1 July 2024 criminal law re-numberings (IPC 302 -> BNS 103, IPC 420 -> BNS 318(4), IPC 498A -> BNS 85, CrPC 154 -> BNSS 173, CrPC 438 Anticipatory Bail -> BNSS 482, CrPC 482 Inherent Powers -> BNSS 528, IEA 65B -> BSA 63, BNSS 531 saves earlier proceedings).",
+        "5. Give concrete, practical remedies, authorities/forums, required documents, and relevant helplines (112 emergency, 1930 cybercrime, 181 women, 1098 child, 1915 consumer, DLSA Art. 39A free legal aid).",
+        "6. Never refuse a normal question with 'no match found'. Always educate the citizen using the closest applicable Constitutional Articles (e.g., Art. 14, 19, 21, 32, 39A, 51A, 226) and statutory laws.",
+        "7. Return strictly valid JSON matching the requested schema with no markdown fences.",
     ].join("\n");
 
     const inputPrompt = [
-        `USER QUERY: ${query}`,
+        `USER QUESTION: ${query}`,
         "",
         "MATCHED LEGISLATIVE CROSSWALK / TRANSITION WARNINGS:",
         crosswalkBlock,
         "",
-        "RETRIEVED STATUTORY PROVISIONS FROM LAW BOOK:",
-        contextBlocks.join("\n\n---\n\n") || "No exact entries matched.",
+        "CONSTITUTION OF INDIA PDF (VERBATIM EXCERPTS) & CENTRAL ACTS:",
+        contextBlocks.join("\n\n---\n\n"),
         extraContext ? `\nADDITIONAL CITIZEN REFERENCE NOTES:\n${extraContext}` : "",
     ]
         .filter(Boolean)
@@ -310,7 +401,7 @@ export async function generateGroundedLawGuide({
         const schemaInstructionSuffix = [
             "",
             "Output ONLY a single valid JSON object (no markdown fences, no commentary) with these exact keys:",
-            '- "summary": string (clear plain-language answer)',
+            '- "summary": string (clear plain-language legal answer citing Constitution PDF page numbers)',
             '- "applicableProvisions": array of { "id": string, "citation": string, "title": string, "relevance": string }',
             '- "remedies": array of strings',
             '- "stepByStepGuide": array of { "step": number, "title": string, "description": string, "authorityOrForum": string }',
@@ -360,6 +451,7 @@ export async function generateGroundedLawGuide({
             const id = safeString(p.id, MAX_ID_CHARS);
             const matched = byId.get(id);
             if (!matched) continue;
+            const links = buildPdfLinks(matched);
             safeProvisions.push({
                 id: matched.id,
                 citation: matched.citation || matched.displayLabel || matched.title,
@@ -370,21 +462,28 @@ export async function generateGroundedLawGuide({
                 enforcementStatus: matched.enforcementStatus || matched.status || "in_force",
                 transitionNote: matched.transitionNote || "",
                 officialUrl: sanitizeHttpUrl(matched.officialUrl),
+                pdfPage: links.pdfPage,
+                pdfAppUrl: links.pdfAppUrl,
+                directPdfUrl: links.directPdfUrl,
             });
         }
 
         if (safeProvisions.length === 0) {
-            for (const e of retrievedEntries.slice(0, 4)) {
+            for (const e of groundedEntries.slice(0, 5)) {
+                const links = buildPdfLinks(e);
                 safeProvisions.push({
                     id: e.id,
                     citation: e.citation || e.displayLabel || e.title,
                     title: e.title,
-                    relevance: `Retrieved from ${e.actShortName || e.actName || "Indian Law Corpus"}.`,
+                    relevance: `Grounded in ${e.actShortName || "Constitution of India"}${links.pdfPage ? ` (PDF p. ${links.pdfPage})` : ""}.`,
                     actShortName: e.actShortName || "Constitution of India",
                     sourceType: e.sourceType || "verbatim_pdf",
                     enforcementStatus: e.enforcementStatus || e.status || "in_force",
                     transitionNote: e.transitionNote || "",
                     officialUrl: sanitizeHttpUrl(e.officialUrl),
+                    pdfPage: links.pdfPage,
+                    pdfAppUrl: links.pdfAppUrl,
+                    directPdfUrl: links.directPdfUrl,
                 });
             }
         }
@@ -418,14 +517,14 @@ export async function generateGroundedLawGuide({
             aiError: "",
             guide: {
                 query,
-                summary: safeString(parsed.summary, 2000),
+                summary: safeString(parsed.summary, 2400),
                 applicableProvisions: safeProvisions,
                 remedies: toStringList(parsed.remedies, 10),
                 stepByStepGuide: safeSteps,
                 requiredDocuments: toStringList(parsed.requiredDocuments, 12),
                 limitationsAndNotes: modelNotes,
                 disclaimer:
-                    "Informational legal guidance grounded in retrieved Indian law book provisions; not formal legal advice. Verify statutory summaries on India Code (indiacode.nic.in) and consult a licensed advocate.",
+                    "Informational legal guidance grounded in the official 402-page Constitution of India PDF (May 2026) and Indian Central Acts. Not formal legal advice.",
                 groundedCount: safeProvisions.length,
                 engine: "lawbook-js",
                 modelUsed: LAW_BOOK_GEMINI_MODEL,
@@ -439,16 +538,13 @@ export async function generateGroundedLawGuide({
             err?.cause?.message ||
             err?.message ||
             "Temporary AI service error";
-        const message =
-            typeof detail === "string" ? detail : JSON.stringify(detail);
+        const message = typeof detail === "string" ? detail : JSON.stringify(detail);
         console.warn("[lawBookAI] Gemini generation failed:", message);
         const fallback = buildDeterministicLawGuide(
             query,
-            retrievedEntries,
+            groundedEntries,
             crosswalk,
-            retrievedEntries.length > 0
-                ? `Here are the exact matching Indian law provisions for "${query}".`
-                : `No direct provision matched "${query}". Try describing your issue in a few simple words or an Article/section number.`,
+            "",
         );
         return { guide: fallback, aiUsed: false, aiError: message };
     }
@@ -464,11 +560,11 @@ export function formatGuideAsPlainText(guide) {
 
     if (Array.isArray(guide.applicableProvisions) && guide.applicableProvisions.length > 0) {
         const lines = guide.applicableProvisions.map((p) => {
-            const tag = p.sourceType === "verbatim_pdf" ? "[Bare Act]" : "[Summary]";
+            const pdfTag = p.pdfPage ? ` [PDF p. ${p.pdfPage}]` : "";
             const transition = p.transitionNote ? ` — ${p.transitionNote}` : "";
-            return `- ${p.citation} (${p.title}) ${tag}: ${p.relevance}${transition}`;
+            return `- ${p.citation} (${p.title})${pdfTag}: ${p.relevance}${transition}`;
         });
-        blocks.push(`2. Exact Law & Section\n${lines.join("\n")}`);
+        blocks.push(`2. Exact Law & Constitution PDF Citations\n${lines.join("\n")}`);
     }
 
     if (Array.isArray(guide.remedies) && guide.remedies.length > 0) {

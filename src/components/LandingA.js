@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import logo from "../assets/logo_white.svg";
 import ladakhImg from "../assets/images/india_himalayas_ladakh_1798050979619.jpg";
 import tajMahalImg from "../assets/images/india_taj_mahal_sunrise_1798050981475.jpg";
 import keralaImg from "../assets/images/india_kerala_backwaters_1798050980552.jpg";
@@ -10,20 +9,10 @@ import varanasiImg from "../assets/images/india_varanasi_ghats_1798051198083.jpg
 import mysorePalaceImg from "../assets/images/india_mysore_palace_1798051200525.jpg";
 import rashtrapatiImg from "../assets/images/goi_rashtrapati_twilight_1798049857426.jpg";
 import { Typewriter } from "react-simple-typewriter";
-import {
-    ArrowRight,
-    ChevronLeft,
-    ChevronRight,
-    Compass,
-    FileText,
-    PhoneCall,
-    ShieldCheck,
-    X,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { getClientSession } from "@/utils/auth";
-import LanguageMenu from "@/components/LanguageMenu";
-import MobilePublicNav from "@/components/MobileNav";
+import Navbar from "@/components/Navbar";
 import {
     ConstellationCanvas,
     DecodeText,
@@ -78,22 +67,14 @@ const HERO_SLIDES = [
     },
 ];
 
-const HELPLINES = [
-    { label: "Emergency", number: "112", note: "Police, Ambulance & Fire" },
-    { label: "Cyber", number: "1930", note: "Online & UPI Fraud" },
-    { label: "Women", number: "181", note: "Safety & Distress Support" },
-    { label: "Child", number: "1098", note: "Child Protection Helpline" },
-    { label: "Consumer", number: "1915", note: "National Consumer Disputes" },
-];
-
 const MARQUEE_ITEMS = [
     "Constitution of India",
+    "402-Page Official PDF",
     "BNS 2023",
     "BNSS 2023",
     "BSA 2023",
     "Fundamental Rights",
     "Article 21 · Liberty",
-    "Cyber Helpline 1930",
     "Emergency 112",
 ];
 
@@ -101,7 +82,6 @@ const LandingA = () => {
     const { lang, t } = useLanguage();
     const [session, setSession] = useState(null);
     const [activeSlide, setActiveSlide] = useState(0);
-    const [helplinesOpen, setHelplinesOpen] = useState(false);
     const touchStartX = useRef(null);
 
     const isLatin = lang === "en";
@@ -176,322 +156,93 @@ const LandingA = () => {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#05020C]/80 via-[#05020C]/20 to-[#05020C] lg:to-slate-950/90"
             />
-            <div
-                aria-hidden="true"
-                className="pointer-events-none lg:hidden absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#05020C] via-[#05020C]/88 to-transparent"
-            />
-            {/* Shaastra-inspired atmospheric motion layers */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-[1]">
-                <div className="shaastra-aurora opacity-60" />
-                <div className="shaastra-grid opacity-55" />
-                <ConstellationCanvas className="absolute inset-0 w-full h-full opacity-80" />
+                <div className="shaastra-aurora opacity-55" />
+                <div className="shaastra-grid opacity-45" />
+                <ConstellationCanvas className="absolute inset-0 w-full h-full opacity-75" />
             </div>
 
-            {/* Minimal Top Bar — Zero overflow down to 320px */}
-            <header className="relative z-20 w-full max-w-7xl mx-auto flex items-center justify-between gap-2 px-4 sm:px-8 h-16 lg:h-auto lg:py-5 shrink-0">
-                <Link href="/" className="flex items-center gap-2 min-w-0 shrink group">
-                    <Image
-                        src={logo}
-                        alt="LawExplorer Scales of Justice logo"
-                        className="h-7 w-7 sm:h-10 sm:w-10 shrink-0 transition-transform duration-300 group-hover:scale-105"
-                    />
-                    <span className="brand-title-fancy text-[15px] min-[390px]:text-[17px] sm:text-2xl tracking-[0.06em] sm:tracking-[0.1em] truncate">
-                        {t.brand}
-                    </span>
-                </Link>
+            {/* Single Unified Top Navbar */}
+            <Navbar active="home" overlay />
 
-                <div className="flex items-center gap-1.5 sm:gap-5 shrink-0">
-                    <Link
-                        href="/india"
-                        className="hidden lg:inline-block text-sm font-medium text-purple-100/90 hover:text-amber-200 hover:underline transition whitespace-nowrap"
-                    >
-                        India
-                    </Link>
-                    <button
-                        type="button"
-                        onClick={() => setHelplinesOpen(true)}
-                        aria-label="Open emergency helplines 112"
-                        className="lg:hidden apple-glass-pill inline-flex items-center justify-center gap-1 h-9 px-2.5 rounded-full text-[#F4DDA8] text-[11px] font-semibold tabular-nums active:scale-95 transition cursor-pointer shrink-0"
-                    >
-                        <PhoneCall className="w-3.5 h-3.5 shrink-0" />
-                        <span>112</span>
-                    </button>
-                    <LanguageMenu compact />
-                </div>
-            </header>
-
-            {/* Mobile Apple-Inspired Editorial Hero (< lg) */}
-            <main className="lg:hidden relative z-10 flex-1 flex flex-col justify-end px-5 pb-[calc(5.85rem+env(safe-area-inset-bottom))] pt-8">
-                {/* Location Caption + Frosted Circular Controls */}
-                <div className="flex items-center justify-between gap-3 mb-2.5">
-                    <Link
-                        href="/india"
-                        className="apple-glass-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-semibold uppercase tracking-[0.15em] text-[#F4DDA8] max-w-[72%]"
-                    >
+            {/* Clean Auto-Spaced Hero (single primary CTA, zero clutter) */}
+            <main className="relative z-10 flex-1 w-full max-w-4xl mx-auto flex flex-col items-center lg:items-center justify-end text-left lg:text-center fluid-px pb-[calc(clamp(1.25rem,4vh,4rem)+env(safe-area-inset-bottom))] pt-[clamp(1.5rem,6vh,4rem)]">
+                <div className="apple-glass lg:bg-transparent lg:backdrop-blur-none lg:border-0 lg:shadow-none w-full lg:w-auto rounded-[clamp(24px,6vw,32px)] fluid-card-p lg:p-0 space-y-[clamp(0.85rem,2.4vh,1.4rem)]">
+                    <div className="inline-flex items-center gap-2 text-[clamp(0.65rem,2.5vw,0.75rem)] font-semibold uppercase tracking-[0.14em] text-[#F4DDA8]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#E8C98A] shrink-0" />
                         <DecodeText
                             text={currentSlide.caption}
                             triggerKey={activeSlide}
-                            className="truncate"
-                        />
-                    </Link>
-
-                    <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                            type="button"
-                            onClick={prevSlide}
-                            aria-label="Previous photo"
-                            className="apple-glass-pill inline-flex items-center justify-center w-8 h-8 rounded-full text-white/90 active:scale-90 transition cursor-pointer"
-                        >
-                            <ChevronLeft className="w-4 h-4" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={nextSlide}
-                            aria-label="Next photo"
-                            className="apple-glass-pill inline-flex items-center justify-center w-8 h-8 rounded-full text-white/90 active:scale-90 transition cursor-pointer"
-                        >
-                            <ChevronRight className="w-4 h-4" />
-                        </button>
-                    </div>
-                </div>
-
-                {/* Editorial Headline */}
-                <div className="mb-3.5">
-                    <h1
-                        className={`${heroFontClass} font-bold text-white tracking-[-0.02em] text-balance drop-shadow-[0_2px_18px_rgba(0,0,0,0.45)] ${
-                            isLatin
-                                ? "text-[2.1rem] leading-[1.06]"
-                                : "text-2xl leading-[1.38]"
-                        }`}
-                    >
-                        {t.tellMeAbout}
-                    </h1>
-                    <div
-                        className={`${heroFontClass} font-bold text-[#F4DDA8] mt-1 tracking-[-0.015em] drop-shadow-[0_2px_14px_rgba(0,0,0,0.4)] ${
-                            isLatin
-                                ? "text-[1.72rem] leading-[1.16] min-h-[2.35em]"
-                                : "text-xl leading-[1.48] min-h-[2.6em]"
-                        }`}
-                    >
-                        <Typewriter
-                            key={lang}
-                            words={t.typewriterWords}
-                            loop={100}
-                            cursor
-                            cursorStyle="_"
-                            typeSpeed={35}
-                            deleteSpeed={45}
-                            delaySpeed={1300}
                         />
                     </div>
-                </div>
 
-                {/* Subtle Apple-style Page Indicator Dots */}
-                <div className="flex items-center gap-1.5 mb-5" aria-label="Slide progress">
-                    {HERO_SLIDES.map((s, idx) => (
-                        <button
-                            key={s.caption}
-                            type="button"
-                            aria-label={`View ${s.caption}`}
-                            onClick={() => setActiveSlide(idx)}
-                            className={`h-[5px] rounded-full transition-all duration-300 cursor-pointer ${
-                                idx === activeSlide
-                                    ? "w-6 bg-[#F4DDA8]"
-                                    : "w-[5px] bg-white/35"
+                    <div>
+                        <h1
+                            className={`${heroFontClass} font-bold text-white text-balance ${
+                                isLatin
+                                    ? "fluid-hero-title lg:text-6xl lg:leading-[1.12]"
+                                    : "text-[clamp(1.4rem,5vw,2.75rem)] leading-[1.45]"
                             }`}
-                        />
-                    ))}
-                </div>
-
-                {/* Clean Apple Capsule Action Stack */}
-                <div className="flex flex-col gap-2.5">
-                    <Link href={primaryTarget} className="block">
-                        <button
-                            type="button"
-                            className="btn-shimmer apple-cta-gold w-full h-[54px] inline-flex items-center justify-between active:scale-[0.98] text-[#110b19] text-[15px] font-bold tracking-[-0.01em] pl-6 pr-2 rounded-full transition cursor-pointer"
                         >
-                            <span>Ask the Law Book</span>
-                            <span className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#110b19]/12">
-                                <ArrowRight className="w-4 h-4" strokeWidth={2.2} />
-                            </span>
-                        </button>
-                    </Link>
+                            {t.tellMeAbout}
+                        </h1>
+                        <div
+                            className={`${heroFontClass} font-bold text-[#F4DDA8] lg:bg-gradient-to-r lg:from-amber-200 lg:via-white lg:to-purple-200 lg:bg-clip-text lg:text-transparent mt-1 ${
+                                isLatin
+                                    ? "fluid-hero-sub lg:text-5xl lg:leading-[1.2] min-h-[2.2em]"
+                                    : "text-[clamp(1.15rem,4.2vw,1.9rem)] leading-[1.5] min-h-[2.3em]"
+                            }`}
+                        >
+                            <Typewriter
+                                key={lang}
+                                words={t.typewriterWords}
+                                loop={100}
+                                cursor
+                                cursorStyle="_"
+                                typeSpeed={35}
+                                deleteSpeed={45}
+                                delaySpeed={1300}
+                            />
+                        </div>
+                    </div>
 
-                    <Link
-                        href="/india"
-                        className="apple-glass-pill w-full h-[48px] inline-flex items-center justify-center gap-2 rounded-full text-white text-[14px] font-semibold tracking-[-0.01em] active:scale-[0.98] transition"
-                    >
-                        <Compass className="w-4 h-4 text-[#F4DDA8]" />
-                        <span>Explore India</span>
-                    </Link>
-
-                    <div className="flex items-center justify-center gap-4 pt-1 text-[11px] font-medium text-white/55">
-                        <Link href="/terms" className="hover:text-white/90 transition">
-                            {t.termsOfUse}
-                        </Link>
-                        <span aria-hidden="true" className="text-white/25">
-                            ·
-                        </span>
-                        <Link href="/privacy-policy" className="hover:text-white/90 transition">
-                            {t.privacyPolicy}
+                    <div className="pt-1 flex justify-stretch lg:justify-center">
+                        <Link href={primaryTarget} className="w-full lg:w-auto">
+                            <button
+                                type="button"
+                                className="btn-shimmer apple-cta-gold w-full lg:w-auto min-w-[230px] h-[clamp(3rem,7vh,3.4rem)] inline-flex items-center justify-center gap-2.5 active:scale-[0.98] text-[#110b19] text-[clamp(0.95rem,3.4vw,1.05rem)] font-bold px-8 rounded-full transition cursor-pointer whitespace-nowrap"
+                            >
+                                <span>Ask the Law Book</span>
+                                <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={2.2} />
+                            </button>
                         </Link>
                     </div>
                 </div>
             </main>
 
-            {/* Desktop Fullscreen Hero (lg+) */}
-            <main className="hidden lg:flex relative z-10 flex-1 w-full max-w-4xl mx-auto flex-col items-center justify-end text-center px-8 pb-16 pt-20">
-                <div className="flex flex-col items-center gap-2 text-white drop-shadow-2xl max-w-3xl">
-                    <h1
-                        className={`${heroFontClass} font-bold text-balance ${
-                            isLatin
-                                ? "text-6xl leading-[1.15]"
-                                : "text-[2.75rem] leading-[1.55]"
-                        }`}
-                    >
-                        {t.tellMeAbout}
-                    </h1>
-                    <div
-                        className={`${heroFontClass} font-bold bg-gradient-to-r from-amber-200 via-white to-purple-200 bg-clip-text text-transparent ${
-                            isLatin
-                                ? "text-5xl leading-[1.22]"
-                                : "text-3xl leading-[1.6]"
-                        } min-h-[2.1em]`}
-                    >
-                        <Typewriter
-                            key={lang}
-                            words={t.typewriterWords}
-                            loop={100}
-                            cursor
-                            cursorStyle="_"
-                            typeSpeed={35}
-                            deleteSpeed={45}
-                            delaySpeed={1300}
-                        />
-                    </div>
-                </div>
-
-                <div className="mt-8 flex justify-center animate-fade-up-delay-1">
-                    <Link href={primaryTarget}>
-                        <button
-                            type="button"
-                            className="btn-shimmer btn-energy-pulse inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-purple-700 to-fuchsia-600 hover:from-purple-600 hover:to-fuchsia-500 text-base text-white font-bold min-h-[52px] py-3.5 px-10 rounded-xl shadow-2xl transition whitespace-nowrap cursor-pointer"
-                        >
-                            <span>{t.searchLawsCta}</span>
-                            <ArrowRight className="w-4 h-4 shrink-0" />
-                        </button>
-                    </Link>
-                </div>
-
-                <Link
-                    href="/india"
-                    className="mt-4 text-xs text-amber-200/90 hover:text-amber-100 hover:underline tracking-wide transition"
-                >
-                    <DecodeText text={currentSlide.caption} triggerKey={activeSlide} />
-                </Link>
-            </main>
-
-            {/* Subtle Kinetic Editorial Ticker (Desktop) */}
             <div className="hidden lg:block relative z-10 w-full shrink-0">
                 <KineticMarquee items={MARQUEE_ITEMS} />
             </div>
 
-            {/* Desktop Footer (lg+) */}
-            <footer className="hidden lg:flex relative z-10 w-full px-8 py-4 border-t border-white/15 bg-slate-950/75 backdrop-blur-md items-center justify-between gap-4 text-xs text-purple-100/90 shrink-0">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
-                    <span className="inline-flex items-center gap-1 font-semibold text-amber-200">
-                        <PhoneCall className="w-3.5 h-3.5 shrink-0" />
-                        <span>Helplines</span>
-                    </span>
-                    {HELPLINES.map((h) => (
-                        <a
-                            key={h.number}
-                            href={`tel:${h.number}`}
-                            className="hover:text-amber-200 transition-colors whitespace-nowrap"
-                        >
-                            {h.label} <strong className="text-white">{h.number}</strong>
-                        </a>
-                    ))}
-                </div>
-
-                <div className="flex items-center gap-2.5 text-purple-200/85">
-                    <Link
-                        href="/terms"
-                        aria-label={t.termsOfUse}
-                        title={t.termsOfUse}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/15 bg-white/5 hover:bg-purple-900/60 hover:border-amber-200/40 text-purple-100 hover:text-amber-200 transition"
-                    >
-                        <FileText className="w-4 h-4" />
+            {/* Minimal Quiet Desktop Footer */}
+            <footer className="hidden lg:flex relative z-10 w-full px-8 py-3.5 border-t border-white/10 bg-slate-950/75 backdrop-blur-md items-center justify-between gap-4 text-xs text-purple-100/75 shrink-0">
+                <span className="tabular-nums">
+                    Helplines: <strong className="text-white">112</strong> Emergency ·{" "}
+                    <strong className="text-white">1930</strong> Cyber ·{" "}
+                    <strong className="text-white">181</strong> Women ·{" "}
+                    <strong className="text-white">1098</strong> Child ·{" "}
+                    <strong className="text-white">1915</strong> Consumer
+                </span>
+                <div className="flex items-center gap-4">
+                    <Link href="/terms" className="hover:text-[#F4DDA8] transition">
+                        {t.termsOfUse}
                     </Link>
-                    <Link
-                        href="/privacy-policy"
-                        aria-label={t.privacyPolicy}
-                        title={t.privacyPolicy}
-                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/15 bg-white/5 hover:bg-purple-900/60 hover:border-amber-200/40 text-purple-100 hover:text-amber-200 transition"
-                    >
-                        <ShieldCheck className="w-4 h-4" />
+                    <Link href="/privacy-policy" className="hover:text-[#F4DDA8] transition">
+                        {t.privacyPolicy}
                     </Link>
-                    <span className="text-purple-200/70 pl-1 whitespace-nowrap">
-                        {t.copyright}
-                    </span>
+                    <span className="text-purple-200/60">{t.copyright}</span>
                 </div>
             </footer>
-
-            {/* Mobile Apple Liquid Glass Helplines Sheet */}
-            {helplinesOpen && (
-                <div
-                    className="lg:hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-end"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="India Emergency Helplines"
-                    onClick={() => setHelplinesOpen(false)}
-                >
-                    <div
-                        className="animate-sheet-up apple-glass-sheet w-full rounded-t-[32px] px-5 pt-2.5 pb-[calc(1.75rem+env(safe-area-inset-bottom))]"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className="w-9 h-[5px] rounded-full bg-white/30 mx-auto mb-4" aria-hidden="true" />
-                        <div className="flex items-center justify-between mb-3 px-1">
-                            <h2 className="text-[19px] font-bold tracking-[-0.02em] text-white">
-                                India Helplines
-                            </h2>
-                            <button
-                                type="button"
-                                onClick={() => setHelplinesOpen(false)}
-                                aria-label="Close helplines"
-                                className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/[0.12] text-white/85 active:scale-95 transition cursor-pointer"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        </div>
-
-                        <div className="rounded-[22px] bg-white/[0.06] divide-y divide-white/[0.08] overflow-hidden">
-                            {HELPLINES.map((h) => (
-                                <a
-                                    key={h.number}
-                                    href={`tel:${h.number}`}
-                                    className="flex items-center justify-between gap-4 py-3.5 px-4 active:bg-white/[0.08] transition"
-                                >
-                                    <div>
-                                        <div className="text-[15px] font-semibold text-white">
-                                            {h.label} Helpline
-                                        </div>
-                                        <div className="text-[12px] text-white/55">
-                                            {h.note}
-                                        </div>
-                                    </div>
-                                    <span className="text-[16px] font-bold text-[#F4DDA8] tabular-nums">
-                                        {h.number}
-                                    </span>
-                                </a>
-                            ))}
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            <MobilePublicNav active="home" />
         </div>
     );
 };

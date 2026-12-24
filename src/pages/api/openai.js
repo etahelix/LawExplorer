@@ -62,7 +62,7 @@ export default async function handler(req, res) {
 
         // 1. Deterministic BM25 + exact-citation + transition crosswalk retrieval
         // from the unified Indian law book (679 entries across 102 Acts, pure .js).
-        const lawBookResult = searchLawBook(cleanPrompt, { limit: 12 });
+        const lawBookResult = searchLawBook(cleanPrompt, { limit: 15 });
         const retrievedEntries = lawBookResult.results.map((r) => r.entry);
         const crosswalk = lawBookResult.crosswalk || [];
 
